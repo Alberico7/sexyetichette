@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { TEST_PHASE } from '@/config';
 import { usePrinterStore } from '@/stores/printer';
 import StatusLogo from './StatusLogo.vue';
+import UiIcon, { type UiIconName } from './UiIcon.vue';
 import type { StatusTone } from './status-logo';
 import { THEME_LABELS, cycleTheme, nextPreference, themePreference } from '@/theme';
 
@@ -30,7 +31,9 @@ const indicator = computed((): { tone: StatusTone; text: string } => {
 
 const model = computed(() => printer.info?.model ?? '');
 
-const themeIcon = computed(() => ({ auto: '◐', light: '☀', dark: '☾' })[themePreference.value]);
+// Icone a linea, non caratteri: docs/2026-12-05-icone-monocromatiche.md.
+const THEME_ICONS = { auto: 'theme-auto', light: 'sun', dark: 'moon' } as const satisfies Record<string, UiIconName>;
+const themeIcon = computed(() => THEME_ICONS[themePreference.value]);
 const themeLabel = computed(
   () =>
     `Tema: ${THEME_LABELS[themePreference.value]}. Tocca per passare a ${THEME_LABELS[nextPreference(themePreference.value)]}`,
@@ -57,7 +60,7 @@ const themeLabel = computed(
       :title="themeLabel"
       @click="cycleTheme"
     >
-      <span aria-hidden="true">{{ themeIcon }}</span>
+      <UiIcon :name="themeIcon" />
     </button>
     <button
       v-if="TEST_PHASE"
@@ -68,7 +71,7 @@ const themeLabel = computed(
       title="Diagnostica"
       @click="emit('diagnostics')"
     >
-      <span aria-hidden="true">🔧</span>
+      <UiIcon name="wrench" />
     </button>
     <button
       v-if="printer.state === 'disconnected' || printer.state === 'connecting'"
@@ -89,7 +92,7 @@ const themeLabel = computed(
 .bar {
   display: flex;
   align-items: center;
-  /* 6 px: senza il 🔧 (versione finale) «Stampante non collegata» ci sta intera a 412 px. */
+  /* 6 px: senza la diagnostica (versione finale) «Stampante non collegata» ci sta intera a 412 px. */
   gap: 6px;
   padding: calc(8px + var(--safe-top)) 10px 8px;
   background: var(--surface);
@@ -100,7 +103,8 @@ const themeLabel = computed(
   flex: none;
   width: var(--tap);
   padding: 0;
-  font-size: 1.3rem;
+  display: grid;
+  place-items: center;
 }
 
 .status {

@@ -1,11 +1,12 @@
 <script setup lang="ts">
 /**
  * Barra in basso dell'editor: «＋ Testo», poi il codice a barre e «Recenti» (icone) oppure,
- * con un elemento selezionato, «Modifica · Elimina»; 👁 (anteprima) e «Stampa ×1».
+ * con un elemento selezionato, «Modifica · Elimina»; l'occhio (anteprima) e «Stampa ×1».
  * Con un elemento selezionato il pulsante del codice non c'è: non ci sarebbe spazio per le scritte.
  * Il pulsante del codice a barre: docs/2026-11-24-codici-a-barre.md (scelta c dell'utente).
  */
 import PrintButtons from '@/components/PrintButtons.vue';
+import UiIcon from '@/components/UiIcon.vue';
 
 defineProps<{
   /** C'è un elemento selezionato: mostra Modifica ed Elimina al posto di Recenti. */
@@ -74,13 +75,13 @@ const emit = defineEmits<{
     </template>
     <button
       type="button"
-      class="preview-btn"
+      class="icon-btn"
       data-testid="open-preview"
       aria-label="Anteprima"
       title="Anteprima"
       @click="emit('preview')"
     >
-      <span aria-hidden="true">👁</span>
+      <UiIcon name="eye" />
     </button>
     <PrintButtons testid="open" :printing="printing" @print="emit('print')" @copies="emit('copies')" />
   </nav>
@@ -89,7 +90,7 @@ const emit = defineEmits<{
 <style scoped>
 .actions {
   display: grid;
-  /* ＋ Testo · Modifica · Elimina · 👁 · Stampa (con un elemento selezionato) */
+  /* ＋ Testo · Modifica · Elimina · anteprima · Stampa (con un elemento selezionato) */
   grid-template-columns: repeat(3, minmax(0, 1fr)) 44px minmax(0, 1.55fr);
   gap: 6px;
   padding: 8px 8px calc(8px + var(--safe-bottom));
@@ -97,7 +98,7 @@ const emit = defineEmits<{
   border-top: 1px solid var(--border);
 }
 
-/* Niente selezionato: ＋ Testo · codice · Recenti · 👁 · Stampa */
+/* Niente selezionato: ＋ Testo · codice · Recenti · anteprima · Stampa */
 .actions.three {
   grid-template-columns: minmax(0, 1fr) 52px 52px 52px minmax(0, 1.6fr);
 }
@@ -105,10 +106,6 @@ const emit = defineEmits<{
 .icon-btn {
   display: grid;
   place-items: center;
-}
-
-.preview-btn {
-  font-size: 1.2rem;
 }
 
 .actions:not(.three) :deep(button) {

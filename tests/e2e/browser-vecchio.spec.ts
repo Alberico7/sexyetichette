@@ -45,7 +45,8 @@ plain.describe('Chromium 83, script dell’app scartato', () => {
   plain('anche se lo script dell’app non si legge, il messaggio resta', async ({ page }) => {
     await withoutLightDark(page);
     // Come su Chromium 83 con `??=`: lo script principale ha un errore di sintassi e viene scartato.
-    await page.route('**/src/main.ts', (route) =>
+    // Anche con il «?t=…» che il server di sviluppo aggiunge dopo una modifica ai file.
+    await page.route(/\/src\/main\.ts(\?|$)/, (route) =>
       route.fulfill({ contentType: 'text/javascript', body: 'let a; a ??= ;' }),
     );
     const errors: string[] = [];
