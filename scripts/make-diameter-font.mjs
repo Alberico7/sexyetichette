@@ -39,29 +39,45 @@ function quarterArc(path, c, p0, p1) {
   path.curveTo(p0.x + K * t0.x, p0.y + K * t0.y, p1.x - K * t1.x, p1.y - K * t1.y, p1.x, p1.y);
 }
 
-/** Cerchio come contorno chiuso; `ccw` = antiorario (contorno esterno). */
+/**
+ * Cerchio come contorno chiuso; `ccw` = antiorario (contorno esterno).
+ * Centro, raggio e distanza dei punti di controllo sono interi: `opentype.js` arrotonda
+ * ogni spostamento, e con i decimali il contorno non tornerebbe al punto di partenza
+ * (uno scarto di 1 unità diventa un uncino nel grassetto finto di Android).
+ * Vedi docs/2026-12-05-diametro-contorno-chiuso.md.
+ */
 function circle(path, cx, cy, r, ccw) {
-  const c = { x: cx, y: cy };
-  const pts = [
-    { x: cx + r, y: cy },
-    { x: cx, y: cy + r },
-    { x: cx - r, y: cy },
-    { x: cx, y: cy - r },
+  const k = Math.round(K * r);
+  // Da destra, in senso antiorario: destra → alto → sinistra → basso → destra.
+  const arcs = [
+    [cx + r, cy + k, cx + k, cy + r, cx, cy + r],
+    [cx - k, cy + r, cx - r, cy + k, cx - r, cy],
+    [cx - r, cy - k, cx - k, cy - r, cx, cy - r],
+    [cx + k, cy - r, cx + r, cy - k, cx + r, cy],
   ];
-  const order = ccw ? pts : [pts[0], pts[3], pts[2], pts[1]];
-  path.moveTo(order[0].x, order[0].y);
-  for (let i = 0; i < 4; i++) {
-    const p0 = order[i];
-    const p1 = order[(i + 1) % 4];
-    if (ccw) quarterArc(path, c, p0, p1);
-    else {
-      // Arco orario: equivale all'antiorario percorso al contrario.
-      const t0 = { x: p0.y - c.y, y: -(p0.x - c.x) };
-      const t1 = { x: p1.y - c.y, y: -(p1.x - c.x) };
-      path.curveTo(p0.x + K * t0.x, p0.y + K * t0.y, p1.x - K * t1.x, p1.y - K * t1.y, p1.x, p1.y);
+  path.moveTo(cx + r, cy);
+  if (ccw) for (const a of arcs) path.curveTo(...a);
+  else {
+    // Orario: gli stessi archi percorsi al contrario.
+    const ends = arcs.map((a) => [a[4], a[5]]);
+    for (let i = 3; i >= 0; i--) {
+      const [x1, y1, x2, y2] = arcs[i];
+      const [x, y] = i === 0 ? [cx + r, cy] : ends[i - 1];
+      path.curveTo(x2, y2, x1, y1, x, y);
     }
   }
   path.close();
+}
+
+/** Percorso che arrotonda ogni coordinata: così ogni contorno si chiude esattamente. */
+function integerPath(path) {
+  const r = Math.round;
+  return {
+    moveTo: (x, y) => path.moveTo(r(x), r(y)),
+    lineTo: (x, y) => path.lineTo(r(x), r(y)),
+    curveTo: (x1, y1, x2, y2, x, y) => path.curveTo(r(x1), r(y1), r(x2), r(y2), r(x), r(y)),
+    close: () => path.close(),
+  };
 }
 
 /** Barra con estremità arrotondate, da A a B, spessore 2·w, in senso antiorario. */
@@ -94,26 +110,49 @@ export const DIAMETER_45_ANGLE_DEG = 45;
  * lunghezza (misurata lungo la barra) qualunque sia l'inclinazione: a 75° è il ⌀ ISO,
  * a 45° la barra resta dentro la larghezza del cerchio.
  */
-export function buildDiameterGlyphPath(angleDeg = ISO_DIAMETER.slashAngleDeg) {
+export function buildDiameterGlyphPath(angleDeg = ISO_DIAMETER.slashAngleDeg, stroke = ISO_DIAMETER.stroke) {
   const h = DESIGN_CAP_HEIGHT_EM * UNITS_PER_EM;
   const g = ISO_DIAMETER;
-  const s = g.stroke * h;
-  const outerR = (g.outerDiameter * h) / 2;
-  const cx = g.leftBearing * h + outerR;
-  const cy = g.centerY * h;
+  // Nel grassetto il tratto cresce verso l'interno: cerchio esterno ed estremi della barra restano.
+  const s = stroke * h;
+  // Interi, vedi circle().
+  const outerR = Math.round((g.outerDiameter * h) / 2);
+  const cx = Math.round(g.leftBearing * h) + outerR;
+  const cy = Math.round(g.centerY * h);
   const path = new opentype.Path();
   // Anello: contorno esterno antiorario, interno orario.
   circle(path, cx, cy, outerR, true);
-  circle(path, cx, cy, outerR - s, false);
-  // Lunghezze della barra dal centro, ricavate dalla barra ISO a 75°.
-  const w = s / 2;
+  circle(path, cx, cy, outerR - Math.round(s), false);
+  // Lunghezze della barra dal centro, ricavate dalla barra ISO a 75° con il tratto normale.
+  const w0 = (g.stroke * h) / 2;
   const iso = Math.sin((g.slashAngleDeg * Math.PI) / 180);
-  const tTop = (g.slashTop * h - w - cy) / iso;
-  const tBottom = (cy - (g.slashBottom * h + w)) / iso;
+  const tTop0 = (g.slashTop * h - w0 - cy) / iso;
+  const tBottom0 = (cy - (g.slashBottom * h + w0)) / iso;
   // Barra passante per il centro, inclinata di angleDeg.
   const a = (angleDeg * Math.PI) / 180;
   const u = { x: Math.cos(a), y: Math.sin(a) };
-  roundedBar(path, { x: cx - u.x * tBottom, y: cy - u.y * tBottom }, { x: cx + u.x * tTop, y: cy + u.y * tTop }, w);
+  // Con un tratto più spesso (grassetto) la barra si accorcia quanto basta perché il simbolo
+  // resti grande come il normale: in ogni direzione la punta arrotondata non va oltre il
+  // punto più lontano del normale (la sua punta o il cerchio). Con il tratto normale le
+  // lunghezze restano quelle ISO.
+  const w = s / 2;
+  const fit = (t0) =>
+    Math.min(
+      ...[u.x, u.y]
+        .filter((c) => c > 1e-9)
+        .map((c) => {
+          const limit = Math.max(c * t0 + w0, outerR);
+          return Math.min(t0, (limit - w) / c);
+        }),
+    );
+  const tTop = fit(tTop0);
+  const tBottom = fit(tBottom0);
+  roundedBar(
+    integerPath(path),
+    { x: cx - u.x * tBottom, y: cy - u.y * tBottom },
+    { x: cx + u.x * tTop, y: cy + u.y * tTop },
+    w,
+  );
   return { path, advanceWidth: Math.round(g.advance * h) };
 }
 
@@ -220,10 +259,10 @@ export const EMPTY_HEART_STROKE = ISO_DIAMETER.stroke;
  * si tolgono i punti che finirebbero oltre il lato opposto.
  * Vedi docs/2026-11-09-cuore-vuoto.md.
  */
-export function buildEmptyHeartGlyphPath() {
+export function buildEmptyHeartGlyphPath(stroke = EMPTY_HEART_STROKE) {
   const { h, curves, advanceWidth } = heartOutline();
   const { path } = buildHeartGlyphPath();
-  const s = EMPTY_HEART_STROKE * h;
+  const s = stroke * h;
   const STEPS = 64;
   // Contorno esterno fitto, per misurare le distanze.
   const outer = [];
@@ -269,20 +308,30 @@ export function buildEmptyHeartGlyphPath() {
   return { path, advanceWidth };
 }
 
-export function buildDiameterFont() {
-  const { path, advanceWidth } = buildDiameterGlyphPath();
+/**
+ * Spessore del tratto nel grassetto vero (⌀, ∅ e bordo del ♡), in unità dell'altezza delle
+ * maiuscole: circa quanto ingrossa il grassetto finto di Android, ma verso l'interno, così il
+ * simbolo resta alto quanto le maiuscole. Vedi docs/2026-12-05-diametro-contorno-chiuso.md.
+ */
+export const BOLD_STROKE = 0.14;
+
+/** Mini-font normale o grassetto (`bold`): gli stessi quattro simboli. */
+export function buildDiameterFont(bold = false) {
+  const stroke = bold ? BOLD_STROKE : ISO_DIAMETER.stroke;
+  const { path, advanceWidth } = buildDiameterGlyphPath(ISO_DIAMETER.slashAngleDeg, stroke);
   const notdef = new opentype.Glyph({ name: '.notdef', unicode: 0, advanceWidth: 500, path: new opentype.Path() });
   const diameter = new opentype.Glyph({ name: 'uni2300', unicode: 0x2300, advanceWidth, path });
-  const d45 = buildDiameterGlyphPath(DIAMETER_45_ANGLE_DEG);
+  const d45 = buildDiameterGlyphPath(DIAMETER_45_ANGLE_DEG, stroke);
   const diameter45 = new opentype.Glyph({
     name: 'uni2205',
     unicode: 0x2205,
     advanceWidth: d45.advanceWidth,
     path: d45.path,
   });
+  // Il cuore pieno non ha un tratto da ingrossare: uguale nei due pesi.
   const h = buildHeartGlyphPath();
   const heart = new opentype.Glyph({ name: 'uni2665', unicode: 0x2665, advanceWidth: h.advanceWidth, path: h.path });
-  const e = buildEmptyHeartGlyphPath();
+  const e = buildEmptyHeartGlyphPath(bold ? BOLD_STROKE : EMPTY_HEART_STROKE);
   const emptyHeart = new opentype.Glyph({
     name: 'uni2661',
     unicode: 0x2661,
@@ -291,7 +340,8 @@ export function buildDiameterFont() {
   });
   return new opentype.Font({
     familyName: 'Etichettatrice Diametro',
-    styleName: 'Regular',
+    styleName: bold ? 'Bold' : 'Regular',
+    weightClass: bold ? 700 : 400,
     unitsPerEm: UNITS_PER_EM,
     ascender: 800,
     descender: -200,
@@ -306,8 +356,12 @@ if (
   import.meta.url === `file:///${process.argv[1]?.replace(/\\/g, '/')}` ||
   process.argv[1]?.endsWith('make-diameter-font.mjs')
 ) {
-  const font = buildDiameterFont();
   mkdirSync('src/assets/fonts', { recursive: true });
-  writeFileSync('src/assets/fonts/diametro.otf', Buffer.from(font.toArrayBuffer()));
-  console.log('Creato src/assets/fonts/diametro.otf');
+  for (const [bold, file] of [
+    [false, 'src/assets/fonts/diametro.otf'],
+    [true, 'src/assets/fonts/diametro-grassetto.otf'],
+  ]) {
+    writeFileSync(file, Buffer.from(buildDiameterFont(bold).toArrayBuffer()));
+    console.log(`Creato ${file}`);
+  }
 }

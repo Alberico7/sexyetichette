@@ -4,7 +4,7 @@ import opentype from 'opentype.js';
 // @ts-expect-error script JavaScript senza tipi
 import * as fontScript from '../../scripts/make-diameter-font.mjs';
 
-const { DIAMETER_45_ANGLE_DEG, EMPTY_HEART_STROKE, HEART, ISO_DIAMETER, buildDiameterFont } = fontScript;
+const { BOLD_STROKE, DIAMETER_45_ANGLE_DEG, EMPTY_HEART_STROKE, HEART, ISO_DIAMETER, buildDiameterFont } = fontScript;
 
 function parse(buf: ArrayBuffer) {
   return opentype.parse(buf);
@@ -53,10 +53,13 @@ describe('mini-font del diametro ISO', () => {
     expect((bb.x2 - bb.x1) / h).toBeCloseTo(HEART.width, 2);
   });
 
-  it('cuore vuoto: stesso contorno esterno del ♥ e un bordo interno a distanza costante', () => {
-    // Vedi docs/2026-11-09-cuore-vuoto.md.
+  it.each([
+    [false, 'normale'],
+    [true, 'grassetto'],
+  ])('cuore vuoto (%s): stesso contorno esterno del ♥ e un bordo interno a distanza costante', (bold) => {
+    // Vedi docs/2026-11-09-cuore-vuoto.md e, per il grassetto, docs/2026-12-05-diametro-contorno-chiuso.md.
     const h = 0.716 * 1000;
-    const font = parse(buildDiameterFont().toArrayBuffer());
+    const font = parse(buildDiameterFont(bold).toArrayBuffer());
     const full = font.charToGlyph('♥');
     const empty = font.charToGlyph('♡');
     expect(empty.advanceWidth).toBe(full.advanceWidth);
@@ -88,7 +91,7 @@ describe('mini-font del diametro ISO', () => {
         prev = { x: c.x, y: c.y };
       }
     }
-    const s = EMPTY_HEART_STROKE * h;
+    const s = (bold ? BOLD_STROKE : EMPTY_HEART_STROKE) * h;
     expect(EMPTY_HEART_STROKE).toBe(ISO_DIAMETER.stroke);
     for (const q of inner) {
       const d = Math.min(...outer.map((p) => Math.hypot(p.x - q.x, p.y - q.y)));
@@ -97,13 +100,78 @@ describe('mini-font del diametro ISO', () => {
     }
   });
 
-  it('il file incluso nel progetto corrisponde allo script', () => {
-    const file = readFileSync('src/assets/fonts/diametro.otf');
+  it.each([
+    [false, 'normale'],
+    [true, 'grassetto'],
+  ])('⌀ e ∅ (%s): ogni contorno torna esattamente al punto di partenza, cerchi simmetrici', (bold) => {
+    // Uno scarto di 1 unità diventa un uncino nel grassetto finto di Android (FreeType).
+    // Vedi docs/2026-12-05-diametro-contorno-chiuso.md.
+    type Cmd = { type: string; x: number; y: number };
+    const font = parse(buildDiameterFont(bold).toArrayBuffer());
+    for (const ch of ['⌀', '∅']) {
+      const contours: Cmd[][] = [];
+      for (const c of font.charToGlyph(ch).path.commands as Cmd[]) {
+        if (c.type === 'M') contours.push([c]);
+        else if (c.type !== 'Z') contours.at(-1)!.push(c);
+      }
+      expect(contours, ch).toHaveLength(3);
+      for (const [k, pts] of contours.entries()) {
+        const first = pts[0]!;
+        const last = pts.at(-1)!;
+        expect([last.x, last.y], `${ch}, contorno ${k + 1}`).toEqual([first.x, first.y]);
+      }
+      // Cerchio esterno e interno: stesso centro, stessa distanza a destra, sinistra, in alto e in basso.
+      const centers = contours.slice(0, 2).map((pts) => {
+        const xs = pts.map((p) => p.x);
+        const ys = pts.map((p) => p.y);
+        const [x1, x2, y1, y2] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+        expect(x2 - x1, `${ch}: largo quanto alto`).toBe(y2 - y1);
+        // Punti di arrivo degli archi: destra, alto, sinistra, basso, tutti alla stessa distanza dal centro.
+        const cx = (x1 + x2) / 2;
+        const cy = (y1 + y2) / 2;
+        for (const p of pts) expect(Math.abs(p.x - cx) + Math.abs(p.y - cy), ch).toBe((x2 - x1) / 2);
+        return [cx, cy];
+      });
+      expect(centers[1], `${ch}: cerchi concentrici`).toEqual(centers[0]);
+    }
+  });
+
+  it.each([
+    [false, 'src/assets/fonts/diametro.otf'],
+    [true, 'src/assets/fonts/diametro-grassetto.otf'],
+  ])('il file incluso nel progetto corrisponde allo script (grassetto: %s)', (bold, path) => {
+    const file = readFileSync(path);
     const committed = parse(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength));
-    const fresh = parse(buildDiameterFont().toArrayBuffer());
+    const fresh = parse(buildDiameterFont(bold).toArrayBuffer());
     for (const c of ['⌀', '∅', '♥', '♡']) {
       expect(committed.charToGlyph(c).index, c).toBeGreaterThan(0);
       expect(committed.charToGlyph(c).path.toPathData(2)).toBe(fresh.charToGlyph(c).path.toPathData(2));
     }
+  });
+
+  it('grassetto vero: peso 700, ⌀ e ∅ grandi come il normale col tratto di 0,14 h, ♥ identico', () => {
+    // Vedi docs/2026-12-05-diametro-contorno-chiuso.md.
+    const h = 0.716 * 1000;
+    const normal = parse(buildDiameterFont().toArrayBuffer());
+    const bold = parse(buildDiameterFont(true).toArrayBuffer());
+    expect(BOLD_STROKE).toBe(0.14);
+    expect((bold.tables.os2 as { usWeightClass: number }).usWeightClass).toBe(700);
+    expect((normal.tables.os2 as { usWeightClass: number }).usWeightClass).toBe(400);
+    expect(bold.glyphs.length).toBe(5);
+    type Cmd = { type: string; x: number; y: number };
+    for (const ch of ['⌀', '∅']) {
+      const n = normal.charToGlyph(ch);
+      const b = bold.charToGlyph(ch);
+      expect(b.advanceWidth, ch).toBe(n.advanceWidth);
+      const nb = n.getBoundingBox();
+      const bb = b.getBoundingBox();
+      // Il tratto cresce verso l'interno: stessa altezza e stessa larghezza (al massimo 2 unità).
+      for (const k of ['x1', 'x2', 'y1', 'y2'] as const)
+        expect(Math.abs(bb[k] - nb[k]), `${ch} ${k}`).toBeLessThanOrEqual(2);
+      // Spessore dell'anello: distanza tra il punto più a destra del cerchio esterno e di quello interno.
+      const starts = (b.path.commands as Cmd[]).filter((c) => c.type === 'M');
+      expect(starts[0]!.x - starts[1]!.x, `${ch}: anello`).toBe(Math.round(BOLD_STROKE * h));
+    }
+    expect(bold.charToGlyph('♥').path.toPathData(2)).toBe(normal.charToGlyph('♥').path.toPathData(2));
   });
 });

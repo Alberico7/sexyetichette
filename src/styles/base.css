@@ -8,6 +8,17 @@
 @font-face {
   font-family: 'Etichettatrice Diametro UI';
   src: url('../assets/fonts/diametro.otf') format('opentype');
+  font-weight: 400;
+  unicode-range: U+2205, U+2300, U+2661, U+2665;
+  font-display: swap;
+}
+
+/* Grassetto vero: senza, il browser ingrossa da solo i simboli e su Android il ♡ e il ♥
+   si deformano (docs/2026-12-05-diametro-contorno-chiuso.md). */
+@font-face {
+  font-family: 'Etichettatrice Diametro UI';
+  src: url('../assets/fonts/diametro-grassetto.otf') format('opentype');
+  font-weight: 700;
   unicode-range: U+2205, U+2300, U+2661, U+2665;
   font-display: swap;
 }
