@@ -21,6 +21,10 @@ export interface SimHooks {
     downloaded?: boolean;
     /** Ritardo del riconoscimento in ms, per provare l'avviso di lentezza. */
     delayMs?: number;
+    /** Motori preparati e non ancora chiusi (modo leggero, docs/2026-12-12-modo-leggero.md). */
+    open?: number;
+    /** Motori chiusi con `release()`. */
+    released?: number;
   };
   /** Fa comparire «Nuova versione disponibile» (src/pwa/update.ts). */
   update?: () => void;

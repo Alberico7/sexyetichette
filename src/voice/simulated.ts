@@ -20,6 +20,8 @@ export class SimulatedVoice implements VoiceEngine {
       onProgress?.('Scaricamento (simulato)…', 0.5);
       await new Promise((r) => setTimeout(r, 50));
       voice().downloaded = true;
+      // Motori pronti e non chiusi: il test ripetuto del modo leggero controlla che restino al massimo 1.
+      voice().open = (voice().open ?? 0) + 1;
     })();
     return this.ready;
   }
@@ -41,4 +43,13 @@ export class SimulatedVoice implements VoiceEngine {
   }
 
   closeMic(): void {}
+
+  release(): void {
+    if (!this.ready) return;
+    void this.ready.then(() => {
+      voice().open = (voice().open ?? 1) - 1;
+      voice().released = (voice().released ?? 0) + 1;
+    });
+    this.ready = null;
+  }
 }

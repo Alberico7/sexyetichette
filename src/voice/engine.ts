@@ -25,6 +25,11 @@ export interface VoiceEngine {
   stop(): Promise<VoiceResult>;
   /** Chiude il microfono (l'indicatore del telefono si spegne). */
   closeMic(): void;
+  /**
+   * Chiude tutto: microfono e modello (il worker di Vosk), liberando la memoria.
+   * Dopo, il motore non si usa più. Vedi docs/2026-12-12-modo-leggero.md.
+   */
+  release(): void;
 }
 
 let enginePromise: Promise<VoiceEngine> | null = null;
@@ -38,6 +43,16 @@ export function voiceModelDownloaded(): Promise<boolean> {
     return Promise.resolve(!!simHooks().voice?.downloaded);
   }
   return isVoiceModelDownloaded();
+}
+
+/**
+ * Chiude il motore della dettatura, se c'è, e libera il modello dalla memoria (modo leggero).
+ * Il prossimo `voiceEngine()` ne crea uno nuovo.
+ */
+export function releaseVoiceEngine(): void {
+  const current = enginePromise;
+  enginePromise = null;
+  void current?.then((e) => e.release()).catch(() => {});
 }
 
 /**

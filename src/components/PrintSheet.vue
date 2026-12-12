@@ -277,4 +277,9 @@ async function doPrint(): Promise<void> {
     min-height: 52px;
   }
 }
+
+/* Modo leggero: niente ombre (docs/2026-12-12-modo-leggero.md). */
+:root[data-leggero] .preview {
+  box-shadow: none;
+}
 </style>

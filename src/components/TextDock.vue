@@ -114,4 +114,9 @@ const emit = defineEmits<{ remove: []; done: []; print: []; copies: [] }>();
     display: none;
   }
 }
+
+/* Modo leggero: niente ombre (docs/2026-12-12-modo-leggero.md). */
+:root[data-leggero] .dock {
+  box-shadow: none;
+}
 </style>

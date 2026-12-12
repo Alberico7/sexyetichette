@@ -126,4 +126,10 @@ const logoUrl = `url("${import.meta.env.BASE_URL}icona-ritagliabile.svg")`;
     line-height: 16px;
   }
 }
+
+/* Modo leggero: la rotellina sta ferma, come con «riduci movimento» (docs/2026-12-12-modo-leggero.md). */
+:root[data-leggero] .busy .ring {
+  animation: none;
+  border-right-color: var(--c);
+}
 </style>

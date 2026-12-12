@@ -12,6 +12,7 @@ import { useDocumentStore } from '@/stores/document';
 import { ELEMENT_ID_ATTR, buildElementNode, elementSignature, waitForFonts } from '@/render/scene';
 import { dotsToMm } from '@/model/units';
 import { cssColor, effectiveTheme } from '@/theme';
+import { editorPixelRatio, lightMode } from '@/light-mode';
 import { onDiameterFontReady } from '@/render/diameter-font';
 import { onWebFontReady } from '@/render/web-fonts';
 import { keyboardCompact, viewportInfo } from '@/screen-shape';
@@ -206,8 +207,9 @@ function commitNode(group: Group): void {
 onMounted(async () => {
   if (!host.value) return;
   // Oltre 2× la differenza non si vede, ma i pixel da ridisegnare crescono molto (Pixel 7a: 2,625×).
+  // Nel modo leggero 1× (docs/2026-12-12-modo-leggero.md).
   // Non influisce sulla stampa, che esporta sempre a 1 pixel per punto.
-  Konva.pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+  Konva.pixelRatio = editorPixelRatio();
   stage = new Konva.Stage({ container: host.value, width: 1, height: 1 });
   backgroundLayer = new Konva.Layer();
   contentLayer = new Konva.Layer();
@@ -304,6 +306,14 @@ watch(
     if (stage) attachTransformer();
   },
 );
+
+// Modo leggero acceso o spento con l'editor aperto: i livelli cambiano densità e si ridisegnano.
+watch(lightMode, () => {
+  if (!stage) return;
+  Konva.pixelRatio = editorPixelRatio();
+  for (const layer of stage.getLayers()) layer.getCanvas().setPixelRatio(Konva.pixelRatio);
+  stage.batchDraw();
+});
 
 watch(effectiveTheme, () => {
   if (!stage) return;

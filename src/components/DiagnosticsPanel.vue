@@ -1,17 +1,22 @@
 <script setup lang="ts">
-/** Pagina «Diagnostica»: prova della 550, stampa di prova e collegamento USB. */
+/**
+ * Pagina «Diagnostica»: prova della 550, stampa di prova, collegamento USB e dispositivo
+ * (modo leggero, docs/2026-12-12-modo-leggero.md).
+ */
 import { nextTick, ref, watch } from 'vue';
 import PrinterCheck from '@/components/PrinterCheck.vue';
 import TestPrint from '@/components/TestPrint.vue';
 import UsbDiagnostics from '@/components/UsbDiagnostics.vue';
+import DeviceSettings from '@/components/DeviceSettings.vue';
 import { usePrinterStore } from '@/stores/printer';
 
-type Tab = '550' | 'test' | 'usb';
+type Tab = '550' | 'test' | 'usb' | 'device';
 
 const TABS: { id: Tab; label: string }[] = [
   { id: '550', label: 'Prova 550' },
   { id: 'test', label: 'Stampa di prova' },
   { id: 'usb', label: 'USB' },
+  { id: 'device', label: 'Dispositivo' },
 ];
 const TAB_KEY = 'etichettatrice.diagnostica.scheda';
 
@@ -62,7 +67,8 @@ watch(tab, async (t) => {
 
   <PrinterCheck v-if="tab === '550'" @go-test="tab = 'test'" />
   <TestPrint v-else-if="tab === 'test'" />
-  <UsbDiagnostics v-else />
+  <UsbDiagnostics v-else-if="tab === 'usb'" />
+  <DeviceSettings v-else />
 </template>
 
 <style scoped>

@@ -11,6 +11,7 @@ import { barcodeRotation, barcodeStatus } from '@/render/scene';
 import { landscapePhone } from '@/screen-shape';
 import { useDocumentStore } from '@/stores/document';
 import DictationControl from '@/components/DictationControl.vue';
+import { lightMode } from '@/light-mode';
 
 const props = defineProps<{ element: BarcodeElement; autofocus?: boolean }>();
 const store = useDocumentStore();
@@ -47,7 +48,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="text-row">
+  <div class="text-row" :class="{ solo: lightMode }">
     <label class="field">
       Contenuto del codice (Code 128)
       <input
@@ -64,7 +65,7 @@ onMounted(() => {
         @keydown.enter="($event.target as HTMLInputElement).blur()"
       />
     </label>
-    <DictationControl @text="insertDictated" />
+    <DictationControl v-if="!lightMode" @text="insertDictated" />
   </div>
 
   <p v-if="status.error && element.value !== ''" class="error" role="alert" data-testid="barcode-error">
@@ -162,5 +163,10 @@ onMounted(() => {
   :root[data-screen='landscape'] .warn {
     display: none;
   }
+}
+
+/* Modo leggero: niente microfono, la casella prende tutta la riga (docs/2026-12-12-modo-leggero.md). */
+.text-row.solo {
+  grid-template-columns: minmax(0, 1fr);
 }
 </style>

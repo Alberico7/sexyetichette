@@ -49,6 +49,9 @@ registerProcessor('${CAPTURE}', Capture);
 
 export class VoskVoice implements VoiceEngine {
   private ready: Promise<void> | null = null;
+  private model: Model | null = null;
+  /** Chiuso con `release()`: un caricamento ancora in corso chiude il modello appena pronto. */
+  private released = false;
   private rec: Recognizer | null = null;
   private ctx: AudioContext | null = null;
   private stream: MediaStream | null = null;
@@ -82,6 +85,11 @@ export class VoskVoice implements VoiceEngine {
       },
       onProgress,
     );
+    if (this.released) {
+      model.terminate();
+      return;
+    }
+    this.model = model;
     const rec = new model.KaldiRecognizer(TARGET_RATE);
     rec.on('partialresult', (m) => {
       const partial = (m as { result: { partial: string } }).result.partial;
@@ -176,5 +184,18 @@ export class VoskVoice implements VoiceEngine {
     this.stream = null;
     this.ctx = null;
     this.capture = null;
+  }
+
+  release(): void {
+    this.released = true;
+    this.closeMic();
+    this.onPartial = null;
+    this.finishing = null;
+    this.rec = null;
+    // Ferma il worker di Vosk: è lì che sta il modello (circa 530 MB).
+    this.model?.terminate();
+    this.model = null;
+    this.ready = null;
+    diagLog.add('app', 'Dettatura chiusa: modello tolto dalla memoria (modo leggero)');
   }
 }

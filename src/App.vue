@@ -382,4 +382,9 @@ function reprintRecent(doc: LabelDocument): void {
     display: none;
   }
 }
+
+/* Modo leggero: niente ombre (docs/2026-12-12-modo-leggero.md). */
+:root[data-leggero] .media-chip {
+  box-shadow: none;
+}
 </style>

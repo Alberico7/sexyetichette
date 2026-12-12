@@ -150,4 +150,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
     padding: 4px 16px;
   }
 }
+
+/* Modo leggero: niente ombre (docs/2026-12-12-modo-leggero.md). */
+:root[data-leggero] .sheet {
+  box-shadow: none;
+}
 </style>

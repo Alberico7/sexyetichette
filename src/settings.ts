@@ -1,5 +1,5 @@
 /**
- * Impostazioni ricordate sul dispositivo: densità, ultimo formato e verso del contenuto.
+ * Impostazioni ricordate sul dispositivo: densità, ultimo formato, verso del contenuto e modo leggero.
  * Le copie non vengono salvate (tornano a 1 dopo ogni stampa, per evitare stampe multiple per errore).
  */
 import type { ContentDirection, MediaFormat } from '@/model/types';
@@ -7,11 +7,17 @@ import type { Density } from '@/printer/types';
 
 export const SETTINGS_STORAGE_KEY = 'etichettatrice.impostazioni';
 
+/** Modo leggero per i dispositivi con poca memoria (docs/2026-12-12-modo-leggero.md). */
+export type LightChoice = 'auto' | 'sempre' | 'mai';
+
 export interface SavedSettings {
   density?: Density;
   media?: MediaFormat;
   direction?: ContentDirection;
+  leggero?: LightChoice;
 }
+
+const LIGHT_CHOICES: LightChoice[] = ['auto', 'sempre', 'mai'];
 
 const DENSITIES: Density[] = ['light', 'medium', 'normal', 'high'];
 
@@ -36,6 +42,7 @@ export function parseSettings(raw: string | null): SavedSettings {
     if (DENSITIES.includes(data.density as Density)) out.density = data.density as Density;
     if (isMedia(data.media)) out.media = data.media;
     if (data.direction === 'along' || data.direction === 'across') out.direction = data.direction;
+    if (LIGHT_CHOICES.includes(data.leggero as LightChoice)) out.leggero = data.leggero as LightChoice;
     return out;
   } catch {
     return {};

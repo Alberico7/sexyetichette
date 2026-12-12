@@ -5,6 +5,7 @@ import { useDocumentStore } from '@/stores/document';
 import { insertAtSelection, replaceHeartCode, type TextEdit } from '@/model/text';
 import { insertDictation } from '@/voice/dictation';
 import DictationControl from '@/components/DictationControl.vue';
+import { lightMode } from '@/light-mode';
 import SymbolButtons from '@/components/SymbolButtons.vue';
 import { resolveFontSize } from '@/render/scene';
 import { landscapePhone, screenShape } from '@/screen-shape';
@@ -126,7 +127,7 @@ function rotate90(): void {
 </script>
 
 <template>
-  <div class="text-row">
+  <div class="text-row" :class="{ solo: lightMode }">
     <label class="field">
       <span class="visually-hidden">Testo</span>
       <textarea
@@ -139,7 +140,7 @@ function rotate90(): void {
         @input="onTextInput"
       />
     </label>
-    <DictationControl @text="insertDictated" />
+    <DictationControl v-if="!lightMode" @text="insertDictated" />
   </div>
 
   <SymbolButtons @insert="insertSymbol" />
@@ -388,5 +389,10 @@ function rotate90(): void {
     min-height: 40px;
     resize: none;
   }
+}
+
+/* Modo leggero: niente microfono, la casella prende tutta la riga (docs/2026-12-12-modo-leggero.md). */
+.text-row.solo {
+  grid-template-columns: minmax(0, 1fr);
 }
 </style>

@@ -3,6 +3,7 @@
  * preparazione, ascolto, riconoscimento, avvisi. Vedi docs/2026-11-10-dettatura.md.
  */
 import { onMounted, onUnmounted, ref } from 'vue';
+import { lightMode } from '@/light-mode';
 import { dictationToText } from './dictation';
 import { voiceEngine, voiceModelDownloaded, type VoiceEngine } from './engine';
 
@@ -37,7 +38,8 @@ export function useDictation(onText: (text: string) => void) {
   onMounted(() => {
     void (async () => {
       try {
-        if (await voiceModelDownloaded()) await (await getEngine()).prepare();
+        // Nel modo leggero niente modello in memoria (docs/2026-12-12-modo-leggero.md).
+        if (!lightMode.value && (await voiceModelDownloaded())) await (await getEngine()).prepare();
       } catch {
         // si riproverà alla pressione, mostrando l'errore
       }

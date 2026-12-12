@@ -220,7 +220,8 @@ test('diagnostica più semplice: 🔧 in alto, schede fisse, «Vai alla stampa d
   await page.getByTestId('bar-diagnostics').tap();
   const dialog = page.getByRole('dialog', { name: 'Diagnostica' });
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole('tab')).toHaveText(['Prova 550', 'Stampa di prova', 'USB']);
+  // «Dispositivo»: il modo leggero (docs/2026-12-12-modo-leggero.md).
+  await expect(dialog.getByRole('tab')).toHaveText(['Prova 550', 'Stampa di prova', 'USB', 'Dispositivo']);
   await expect(page.getByTestId('diag-tab-usb')).toHaveAttribute('aria-selected', 'true');
   await inViewport(page, 'diag-all-copy');
   await dialog.getByRole('button', { name: 'Chiudi' }).tap();
