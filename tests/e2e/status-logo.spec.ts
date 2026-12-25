@@ -41,6 +41,8 @@ test('pronta: anello verde con ✓; coperchio aperto: rosso con ✕', async ({ p
 });
 
 test('stampa in corso: anello azzurro che gira, fermo con «riduci animazioni»', async ({ page }) => {
+  // I test e2e partono con «riduci movimento» (playwright.config.ts): qui serve l'anello che gira.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await connectSimulated(page, { waitForRoll: true });
   await writeText(page, 'Gira');
   await page.getByTestId('open-copies').tap();

@@ -58,6 +58,10 @@
   --radius-group: 18px;
   --radius-panel: 26px;
   --tap: 48px;
+  /* Movimenti (docs/2026-12-25-interfaccia-morbida.md); le durate dei pannelli sono anche in src/motion.ts. */
+  --ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --panel-in: 320ms;
+  --panel-out: 220ms;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   /* Il mini-font per primo: grazie a unicode-range vale solo per ⌀, ∅, ♥ e ♡,
@@ -121,6 +125,12 @@ button {
   cursor: pointer;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
+  transition: scale 100ms ease-out;
+}
+
+/* Pulsante premuto. «scale» e non «transform», che alcuni pulsanti usano già per la posizione. */
+button:active:not(:disabled) {
+  scale: 0.97;
 }
 
 button small {
@@ -256,6 +266,7 @@ label.field {
   border-radius: 11px;
   background: var(--accent);
   transform: translateX(calc(var(--i) * 100%));
+  transition: transform 200ms var(--ease);
 }
 
 .segmented button {
@@ -266,6 +277,9 @@ label.field {
   padding: 0 6px;
   border-radius: 11px;
   background: transparent;
+  transition:
+    scale 100ms ease-out,
+    color 200ms;
 }
 
 .segmented button[aria-pressed='true'] {
@@ -286,6 +300,29 @@ label.field {
 .card {
   border-radius: var(--radius-group);
   background: var(--surface);
+}
+
+/* Niente movimenti con «riduci movimento» e nel modo leggero. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+  }
+
+  button:active:not(:disabled) {
+    scale: none;
+  }
+}
+
+:root[data-leggero] *,
+:root[data-leggero] *::before,
+:root[data-leggero] *::after {
+  transition: none !important;
+}
+
+:root[data-leggero] button:active:not(:disabled) {
+  scale: none;
 }
 
 .visually-hidden {

@@ -44,7 +44,7 @@ function rotate90(): void {
 
 // Codice nuovo: la tastiera compare subito, ma non in orizzontale sul telefono (come per i testi).
 onMounted(() => {
-  if (props.autofocus && input.value && !landscapePhone()) input.value.focus();
+  if (props.autofocus && input.value && !landscapePhone()) input.value.focus({ preventScroll: true });
 });
 </script>
 

@@ -4,8 +4,10 @@
  * l'etichetta resta visibile sopra mentre si scrive.
  */
 import BarcodeProperties from '@/components/BarcodeProperties.vue';
+import { ref } from 'vue';
 import PrintButtons from '@/components/PrintButtons.vue';
 import TextProperties from '@/components/TextProperties.vue';
+import { useDragDismiss } from '@/composables/drag-dismiss';
 import type { LabelElement } from '@/model/types';
 
 defineProps<{
@@ -15,14 +17,21 @@ defineProps<{
   printing: boolean;
 }>();
 const emit = defineEmits<{ remove: []; done: []; print: []; copies: [] }>();
+
+// Trascinato giù dalla maniglia: come «Fine».
+const dock = ref<HTMLElement | null>(null);
+const { dragging, on: dragOn } = useDragDismiss(dock, () => emit('done'));
 </script>
 
 <template>
   <section
+    ref="dock"
     class="dock"
+    :class="{ dragging }"
     :aria-label="element.type === 'text' ? 'Testo' : 'Codice a barre'"
     :data-testid="element.type === 'text' ? 'text-panel' : 'barcode-panel'"
   >
+    <div class="handle" aria-hidden="true" data-testid="dock-handle" v-on="dragOn" />
     <div class="dock-body">
       <TextProperties v-if="element.type === 'text'" :key="element.id" :element="element" :autofocus="autofocus" />
       <BarcodeProperties v-else :key="element.id" :element="element" :autofocus="autofocus" />
@@ -44,6 +53,9 @@ const emit = defineEmits<{ remove: []; done: []; print: []; copies: [] }>();
 
 <style scoped>
 .dock {
+  position: relative;
+  transform: translateY(var(--drag, 0));
+  transition: transform var(--panel-out) var(--ease);
   flex: 0 1 auto;
   max-height: 58dvh;
   display: flex;
@@ -53,10 +65,44 @@ const emit = defineEmits<{ remove: []; done: []; print: []; copies: [] }>();
   box-shadow: 0 -4px 16px rgb(0 0 0 / 0.1);
 }
 
+/* Solo mentre il dito lo tiene: in uscita la classe resta, ma il pannello deve scendere. */
+.dock.dragging:not(.dock-leave-active) {
+  transition: none;
+}
+
+/*
+ * Maniglia nella fascia sottile sopra la casella: l'area sensibile continua per 12 px sopra il
+ * bordo del pannello, solo al centro, per non coprire i cerchietti dell'editor.
+ */
+.handle {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  z-index: 1;
+  width: 160px;
+  height: 24px;
+  margin-left: -80px;
+  touch-action: none;
+}
+
+.handle::before {
+  content: '';
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  width: 38px;
+  height: 4px;
+  margin-left: -19px;
+  border-radius: 2px;
+  background: var(--border);
+}
+
 .dock-body {
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 12px 12px 4px;
+  /* Il contenuto che scorre si ferma sotto la maniglia. */
+  margin-top: 10px;
+  padding: 2px 12px 4px;
   display: grid;
   /* Righe alte quanto il contenuto: con poco spazio si scorre, le scritte non escono dai riquadri. */
   grid-auto-rows: max-content;
@@ -87,9 +133,15 @@ const emit = defineEmits<{ remove: []; done: []; print: []; copies: [] }>();
     box-shadow: -4px 0 16px rgb(0 0 0 / 0.1);
   }
 
+  /* A destra non c'è niente da trascinare giù. */
+  :root[data-screen='landscape'] .handle {
+    display: none;
+  }
+
   :root[data-screen='landscape'] .dock-body {
     flex: 1 1 auto;
     min-height: 0;
+    margin-top: 0;
     padding: 8px 8px 4px;
     gap: 8px;
   }

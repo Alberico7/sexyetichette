@@ -1,9 +1,14 @@
 <script setup lang="ts">
-import { onBeforeUnmount, watch } from 'vue';
+import { onBeforeUnmount, ref, watch } from 'vue';
+import { useDragDismiss } from '@/composables/drag-dismiss';
+import { PANEL_MS, blurInside, motionOn } from '@/motion';
 import UiIcon from './UiIcon.vue';
 
 const props = defineProps<{ open: boolean; title: string }>();
 const emit = defineEmits<{ close: [] }>();
+
+const sheet = ref<HTMLElement | null>(null);
+const { dragging, on: dragOn } = useDragDismiss(sheet, () => emit('close'));
 
 function onKey(e: KeyboardEvent): void {
   if (e.key === 'Escape') emit('close');
@@ -22,22 +27,26 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
 
 <template>
   <Teleport to="body">
-    <div v-if="open" class="backdrop" @click.self="emit('close')">
-      <section class="sheet" role="dialog" aria-modal="true" :aria-label="title">
-        <header class="sheet-header">
-          <h2>{{ title }}</h2>
-          <button class="close" type="button" aria-label="Chiudi" @click="emit('close')">
-            <UiIcon name="close" />
-          </button>
-        </header>
-        <div class="sheet-body">
-          <slot />
-        </div>
-        <footer v-if="$slots.footer" class="sheet-footer">
-          <slot name="footer" />
-        </footer>
-      </section>
-    </div>
+    <!-- Durata esplicita: il pannello si toglie anche se il browser non segnala la fine dell'animazione. -->
+    <Transition name="panel" :css="motionOn" :duration="PANEL_MS" @before-leave="blurInside">
+      <div v-if="open" class="backdrop" @click.self="emit('close')">
+        <section ref="sheet" class="sheet" :class="{ dragging }" role="dialog" aria-modal="true" :aria-label="title">
+          <header class="sheet-header" data-testid="sheet-handle" v-on="dragOn">
+            <span class="grabber" aria-hidden="true" />
+            <h2>{{ title }}</h2>
+            <button class="close" type="button" aria-label="Chiudi" @click="emit('close')">
+              <UiIcon name="close" />
+            </button>
+          </header>
+          <div class="sheet-body">
+            <slot />
+          </div>
+          <footer v-if="$slots.footer" class="sheet-footer">
+            <slot name="footer" />
+          </footer>
+        </section>
+      </div>
+    </Transition>
   </Teleport>
 </template>
 
@@ -46,13 +55,41 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
   position: fixed;
   inset: 0;
   z-index: 50;
-  background: rgb(20 18 15 / 0.3);
   display: flex;
   align-items: flex-end;
   justify-content: center;
 }
 
+/* Il velo è a parte, così sfuma senza far sfumare il pannello. */
+.backdrop::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgb(20 18 15 / 0.3);
+}
+
+.panel-enter-active::before {
+  transition: opacity var(--panel-in);
+}
+
+.panel-leave-active::before {
+  transition: opacity var(--panel-out);
+}
+
+.panel-enter-from::before,
+.panel-leave-to::before {
+  opacity: 0;
+}
+
+/* Mentre scende, i tocchi passano già a quello che c'è sotto. */
+.panel-leave-active {
+  pointer-events: none;
+}
+
 .sheet {
+  position: relative;
+  transform: translateY(var(--drag, 0));
+  transition: transform var(--panel-out) var(--ease);
   width: 100%;
   max-width: 560px;
   max-height: 88dvh;
@@ -64,7 +101,34 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
   padding-bottom: var(--safe-bottom);
 }
 
+.panel-enter-active .sheet {
+  transition-duration: var(--panel-in);
+}
+
+.panel-enter-from .sheet,
+.panel-leave-to .sheet {
+  transform: translateY(100%);
+}
+
+/* Solo mentre il dito lo tiene: in uscita la classe resta, ma il pannello deve scendere. */
+.backdrop:not(.panel-leave-active) .sheet.dragging {
+  transition: none;
+}
+
+.grabber {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  width: 38px;
+  height: 5px;
+  margin-left: -19px;
+  border-radius: 3px;
+  background: var(--border);
+}
+
 .sheet-header {
+  touch-action: none;
+  user-select: none;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -161,6 +225,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
 
   :root[data-screen='landscape'] .sheet-header {
     padding: 0 4px 0 16px;
+  }
+
+  :root[data-screen='landscape'] .grabber {
+    display: none;
   }
 
   :root[data-screen='landscape'] .close {

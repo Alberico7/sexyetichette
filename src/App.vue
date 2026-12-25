@@ -30,6 +30,7 @@ import { useDocumentStore } from '@/stores/document';
 import { usePreviewStore } from '@/stores/preview';
 import { usePrinterStore } from '@/stores/printer';
 import { diagLog } from '@/diagnostics/log';
+import { PANEL_MS, blurInside, motionOn } from '@/motion';
 import { viewportInfo } from '@/screen-shape';
 
 // Diagnostica USB: caricata solo quando serve.
@@ -204,19 +205,21 @@ function reprintRecent(doc: LabelDocument): void {
         <p v-if="store.doc.elements.length === 0" class="hint">Tocca «+ Testo» per scrivere sull'etichetta.</p>
       </main>
 
-      <TextDock
-        v-if="textOpen && selectedText"
-        :element="selectedText"
-        :autofocus="focusText"
-        :printing="quick.printing.value"
-        @remove="removeSelected"
-        @done="closeText"
-        @print="quickPrint()"
-        @copies="sheet = 'copies'"
-      />
+      <Transition name="dock" :css="motionOn" :duration="PANEL_MS" @before-leave="blurInside">
+        <TextDock
+          v-if="textOpen && selectedText"
+          :element="selectedText"
+          :autofocus="focusText"
+          :printing="quick.printing.value"
+          @remove="removeSelected"
+          @done="closeText"
+          @print="quickPrint()"
+          @copies="sheet = 'copies'"
+        />
+      </Transition>
 
       <ActionBar
-        v-else
+        v-if="!(textOpen && selectedText)"
         :selected="!!store.selectedId"
         :can-edit="!!selectedText"
         :printing="quick.printing.value"
@@ -231,12 +234,14 @@ function reprintRecent(doc: LabelDocument): void {
       />
     </div>
 
-    <div v-if="toast.text.value" class="toast" role="status" data-testid="toast">
-      <span>{{ toast.text.value }}</span>
-      <button v-if="toast.action.value" type="button" data-testid="toast-action" @click="toast.runAction()">
-        {{ toast.action.value.label }}
-      </button>
-    </div>
+    <Transition name="toast" :css="motionOn" :duration="200">
+      <div v-if="toast.text.value" class="toast" role="status" data-testid="toast">
+        <span>{{ toast.text.value }}</span>
+        <button v-if="toast.action.value" type="button" data-testid="toast-action" @click="toast.runAction()">
+          {{ toast.action.value.label }}
+        </button>
+      </div>
+    </Transition>
 
     <BottomSheet :open="sheet === 'media'" title="Formato etichetta" @close="sheet = 'none'">
       <MediaPicker @diagnostics="sheet = 'diagnostics'" />
@@ -262,6 +267,7 @@ function reprintRecent(doc: LabelDocument): void {
 
 <style scoped>
 .app {
+  position: relative;
   height: 100dvh;
   display: flex;
   flex-direction: column;
@@ -356,6 +362,49 @@ function reprintRecent(doc: LabelDocument): void {
   max-width: calc(100% - 32px);
 }
 
+/* Il pannello del testo sale di poco e sfuma: la casella attiva resta sempre dentro lo schermo. */
+.app .dock-enter-active {
+  transition:
+    transform var(--panel-in) var(--ease),
+    opacity 160ms;
+}
+
+.app .dock-enter-from {
+  opacity: 0;
+  transform: translateY(48px);
+}
+
+/* Mentre scende sta sopra la barra in basso, che c'è già e si può toccare. */
+.app .dock-leave-active {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.app .dock-leave-to {
+  transform: translateY(100%);
+}
+
+.toast-enter-active,
+.toast-leave-active {
+  transition:
+    transform 200ms var(--ease),
+    opacity 200ms;
+}
+
+.toast-enter-from,
+.toast-leave-to {
+  opacity: 0;
+  transform: translate(-50%, 12px);
+}
+
+.toast-leave-active {
+  pointer-events: none;
+}
+
 .toast button {
   margin-right: -18px;
   border-radius: 999px;
@@ -372,6 +421,7 @@ function reprintRecent(doc: LabelDocument): void {
 /* Orizzontale su telefono (docs/2026-11-08-orizzontale.md). Il verticale non cambia. */
 @media (max-height: 600px) {
   :root[data-screen='landscape'] .stage {
+    position: relative;
     display: flex;
     flex-direction: column;
     flex: 1 1 auto;
@@ -380,6 +430,20 @@ function reprintRecent(doc: LabelDocument): void {
 
   :root[data-screen='landscape'] .stage.text-open {
     flex-direction: row;
+  }
+
+  /* A destra il pannello del testo entra ed esce di lato. */
+  :root[data-screen='landscape'] .app .dock-enter-from {
+    transform: translateX(48px);
+  }
+
+  :root[data-screen='landscape'] .app .dock-leave-active {
+    top: 0;
+    left: auto;
+  }
+
+  :root[data-screen='landscape'] .app .dock-leave-to {
+    transform: translateX(100%);
   }
 
   /* Formato sopra, etichetta in mezzo, aiuto sotto: niente sovrapposizioni. */

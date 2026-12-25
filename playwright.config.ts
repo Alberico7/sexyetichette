@@ -20,7 +20,9 @@ export default defineConfig({
     {
       name: 'e2e',
       testDir: 'tests/e2e',
-      use: { ...pixel7a, baseURL: 'http://localhost:5179' },
+      // Senza animazioni, così posizioni e misure non cadono a metà di un movimento. I movimenti
+      // si provano in motion.spec.ts (docs/2026-12-25-interfaccia-morbida.md).
+      use: { ...pixel7a, baseURL: 'http://localhost:5179', contextOptions: { reducedMotion: 'reduce' } },
     },
     {
       // Prestazioni misurate sulla build di produzione.

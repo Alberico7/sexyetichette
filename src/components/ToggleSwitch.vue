@@ -44,6 +44,7 @@ defineProps<{
   border-radius: 16px;
   /* Spento: contorno ben visibile sul fondo dei pulsanti (almeno 3:1). */
   background: var(--switch-off);
+  transition: background-color 200ms;
 }
 
 .switch::after {
@@ -55,6 +56,7 @@ defineProps<{
   height: 26px;
   border-radius: 50%;
   background: var(--surface);
+  transition: transform 200ms var(--ease);
 }
 
 .toggle[aria-pressed='true'] .switch {

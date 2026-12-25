@@ -117,7 +117,8 @@ function insertDictated(text: string): Promise<void> {
 // la casella (docs/2026-11-08-orizzontale-tastiera.md).
 onMounted(() => {
   if (props.autofocus && textarea.value && !landscapePhone()) {
-    textarea.value.focus();
+    // Il pannello sta ancora salendo: il browser non deve scorrere la pagina per raggiungerlo.
+    textarea.value.focus({ preventScroll: true });
     const end = textarea.value.value.length;
     textarea.value.setSelectionRange(end, end);
   }
@@ -299,6 +300,7 @@ function rotate90(): void {
 .more summary .ui-icon {
   margin-left: auto;
   color: var(--muted);
+  transition: transform 200ms var(--ease);
 }
 
 .more[open] summary .ui-icon {
