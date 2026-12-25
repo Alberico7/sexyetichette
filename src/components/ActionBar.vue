@@ -91,7 +91,7 @@ const emit = defineEmits<{
 .actions {
   display: grid;
   /* ＋ Testo · Modifica · Elimina · anteprima · Stampa (con un elemento selezionato) */
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr) minmax(0, 1fr) 44px minmax(0, 1.6fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 0.94fr) 44px minmax(0, 1.68fr);
   gap: 4px;
   /* Staccata dai bordi. */
   margin: 0 6px calc(8px + var(--safe-bottom));

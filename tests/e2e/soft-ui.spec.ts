@@ -91,11 +91,18 @@ test('pannello del testo non più alto di prima (360 punti), fascia sopra la cas
   expect(input.y - panel.y).toBeLessThanOrEqual(13.5);
 });
 
-for (const width of [412, 390, 360]) {
+/**
+ * Arial al posto del font di sistema, che sul CI (DejaVu Sans) è molto più largo di quello dei telefoni.
+ * Arial è un po' più largo di Roboto (Android); su Linux lo sostituisce Liberation Sans, con le stesse misure.
+ */
+const PHONE_LIKE_FONT = ":root { font-family: 'Etichettatrice Diametro UI', Arial, 'Liberation Sans' !important; }";
+
+for (const width of [412, 390, 384, 360]) {
   test.describe(`schermo largo ${width}`, () => {
     test.use({ viewport: { width, height: 800 }, screen: { width, height: 800 } });
     test('scritte intere nella barra in basso', async ({ page }) => {
       await connectSimulated(page, { waitForRoll: true });
+      await page.addStyleTag({ content: PHONE_LIKE_FONT });
       const cut = () =>
         page.evaluate(() =>
           [...document.querySelectorAll('nav.actions button, .dock-actions button')]
