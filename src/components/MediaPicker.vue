@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import ShareActions from '@/components/ShareActions.vue';
+import UiIcon from '@/components/UiIcon.vue';
 import { mediaReadToText } from '@/diagnostics/media-read';
 import { toHex } from '@/diagnostics/hex';
 import type { ContentDirection, MediaFormat } from '@/model/types';
@@ -54,7 +55,7 @@ async function reread(): Promise<void> {
 </script>
 
 <template>
-  <div class="detected" data-testid="media-detected">
+  <div class="detected card" data-testid="media-detected">
     <template v-if="printer.detected">
       <div>
         <strong>Rotolo rilevato:</strong> {{ printer.detected.media.name }}
@@ -138,7 +139,7 @@ async function reread(): Promise<void> {
     <input v-model="query" type="text" inputmode="search" placeholder="es. 30252, 89×28, indirizzo" />
   </label>
 
-  <ul class="list" role="listbox" aria-label="Formati">
+  <ul class="list card" role="listbox" aria-label="Formati">
     <li v-for="m in filtered" :key="m.id">
       <button
         type="button"
@@ -149,11 +150,12 @@ async function reread(): Promise<void> {
       >
         <span class="name">{{ m.name }}</span>
         <small v-if="m.skus?.length">{{ m.skus.join(', ') }}</small>
+        <UiIcon v-if="m.id === store.doc.media.id" name="check" class="tick" />
       </button>
     </li>
   </ul>
 
-  <fieldset class="custom">
+  <fieldset class="custom card">
     <legend>Formato personalizzato</legend>
     <div class="row">
       <label class="field grow">
@@ -173,10 +175,7 @@ async function reread(): Promise<void> {
 .detected {
   display: grid;
   gap: 8px;
-  padding: 12px;
-  border-radius: var(--radius);
-  background: var(--surface-2);
-  border: 1px solid var(--border);
+  padding: 14px;
 }
 
 .detected p {
@@ -218,32 +217,60 @@ dd {
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 6px;
+  overflow: hidden;
+}
+
+/* Riga sottile fra un formato e l'altro, allineata alla scritta. */
+.list li + li {
+  background: linear-gradient(var(--border), var(--border)) 16px 0 / 100% 1px no-repeat;
 }
 
 .list button {
   width: 100%;
   text-align: left;
   display: grid;
-  padding: 8px 12px;
+  grid-template-columns: minmax(0, 1fr) 24px;
+  align-items: center;
+  column-gap: 8px;
+  padding: 9px 14px 9px 16px;
+  border-radius: 0;
+  background: transparent;
 }
 
-.list button.current {
-  border-color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--accent);
+.list button:focus-visible {
+  outline-offset: -3px;
+}
+
+.tick {
+  grid-area: 1 / 2 / span 2;
+  color: var(--accent);
+}
+
+.list .current .name {
+  font-weight: 700;
 }
 
 .list small {
+  grid-column: 1;
   color: var(--muted);
 }
 
 .custom {
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 12px;
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  padding: 14px;
   display: grid;
   gap: 10px;
 }
+
+/* «float»: il titolo sta dentro il riquadro, non sul bordo. */
+.custom legend {
+  float: left;
+  padding: 0;
+  font-weight: 600;
+}
+
 /* Orizzontale con la tastiera aperta: la ricerca e i primi risultati restano in vista (docs/2026-11-08-orizzontale-tastiera.md). */
 @media (max-height: 260px) {
   :root[data-screen='landscape'] .detected {

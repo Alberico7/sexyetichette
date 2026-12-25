@@ -49,8 +49,7 @@ const emit = defineEmits<{ remove: []; done: []; print: []; copies: [] }>();
   display: flex;
   flex-direction: column;
   background: var(--surface);
-  border-top: 1px solid var(--border);
-  border-radius: 16px 16px 0 0;
+  border-radius: var(--radius-panel) var(--radius-panel) 0 0;
   box-shadow: 0 -4px 16px rgb(0 0 0 / 0.1);
 }
 
@@ -59,6 +58,8 @@ const emit = defineEmits<{ remove: []; done: []; print: []; copies: [] }>();
   overflow-x: hidden;
   padding: 12px 12px 4px;
   display: grid;
+  /* Righe alte quanto il contenuto: con poco spazio si scorre, le scritte non escono dai riquadri. */
+  grid-auto-rows: max-content;
   gap: 12px;
 }
 
@@ -82,9 +83,7 @@ const emit = defineEmits<{ remove: []; done: []; print: []; copies: [] }>();
     flex: none;
     width: min(460px, 52vw);
     max-height: none;
-    border-top: 0;
-    border-left: 1px solid var(--border);
-    border-radius: 16px 0 0 0;
+    border-radius: var(--radius-panel) 0 0 0;
     box-shadow: -4px 0 16px rgb(0 0 0 / 0.1);
   }
 

@@ -16,10 +16,12 @@ import PrintSheet from '@/components/PrintSheet.vue';
 import PrinterBar from '@/components/PrinterBar.vue';
 import RecentSheet from '@/components/RecentSheet.vue';
 import TextDock from '@/components/TextDock.vue';
+import UiIcon from '@/components/UiIcon.vue';
 import { useQuickPrint } from '@/composables/quick-print';
 import { useRollMedia } from '@/composables/roll-media';
 import { useBackgroundStartup } from '@/composables/startup';
 import { useToast } from '@/composables/toast';
+import { elementContent } from '@/model/elements';
 import type { LabelDocument } from '@/model/types';
 import { checkEnvironment } from '@/printer/errors';
 import { useBackClosesPanel } from '@/pwa/back-button';
@@ -106,9 +108,19 @@ async function quickPrint(copies = 1): Promise<void> {
   }
 }
 
+/** «Elimina», con «Annulla» nel messaggio se c'era scritto qualcosa (docs/2026-12-25-interfaccia-morbida.md). */
 function removeSelected(): void {
-  if (store.selectedId) store.removeElement(store.selectedId);
+  const index = store.doc.elements.findIndex((e) => e.id === store.selectedId);
+  const removed = store.doc.elements[index];
+  const { media, direction } = store.doc;
+  if (removed) store.removeElement(removed.id);
   if (sheet.value === 'text') sheet.value = 'none';
+  if (removed && elementContent(removed).trim() !== '') {
+    toast.show('Eliminato', {
+      label: 'Annulla',
+      run: () => store.restoreElement(removed, index, { media, direction }),
+    });
+  }
 }
 
 function onPrinted(copies = 1): void {
@@ -185,7 +197,8 @@ function reprintRecent(doc: LabelDocument): void {
     <div class="stage" :class="{ 'text-open': textOpen && selectedText }">
       <main class="workspace">
         <button v-if="!textOpen" type="button" class="media-chip" data-testid="media-chip" @click="sheet = 'media'">
-          {{ store.doc.media.name }} ▾
+          <span class="media-name">{{ store.doc.media.name }}</span>
+          <UiIcon name="chevron" />
         </button>
         <LabelEditor @edit="openEdit" />
         <p v-if="store.doc.elements.length === 0" class="hint">Tocca «+ Testo» per scrivere sull'etichetta.</p>
@@ -218,7 +231,12 @@ function reprintRecent(doc: LabelDocument): void {
       />
     </div>
 
-    <div v-if="toast.text.value" class="toast" role="status" data-testid="toast">{{ toast.text.value }}</div>
+    <div v-if="toast.text.value" class="toast" role="status" data-testid="toast">
+      <span>{{ toast.text.value }}</span>
+      <button v-if="toast.action.value" type="button" data-testid="toast-action" @click="toast.runAction()">
+        {{ toast.action.value.label }}
+      </button>
+    </div>
 
     <BottomSheet :open="sheet === 'media'" title="Formato etichetta" @close="sheet = 'none'">
       <MediaPicker @diagnostics="sheet = 'diagnostics'" />
@@ -264,12 +282,26 @@ function reprintRecent(doc: LabelDocument): void {
   z-index: 2;
   max-width: calc(100% - 24px);
   min-height: 40px;
-  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 10px 0 16px;
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 0.9rem;
+  font-weight: 600;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.1);
+}
+
+.media-name {
   overflow: hidden;
   text-overflow: ellipsis;
-  border-radius: 999px;
-  font-size: 0.9rem;
-  box-shadow: 0 1px 4px rgb(0 0 0 / 0.15);
+  white-space: nowrap;
+}
+
+.media-chip .ui-icon {
+  width: 20px;
+  height: 20px;
 }
 
 .hint {
@@ -286,9 +318,9 @@ function reprintRecent(doc: LabelDocument): void {
 
 .env-error {
   margin: 8px 12px 0;
-  padding: 12px;
-  border-radius: var(--radius);
-  border: 1px solid var(--danger);
+  padding: 14px;
+  border-radius: var(--radius-group);
+  background: color-mix(in srgb, var(--danger) 10%, var(--surface));
 }
 
 .update {
@@ -298,8 +330,7 @@ function reprintRecent(doc: LabelDocument): void {
   gap: 12px;
   margin: 8px 12px 0;
   padding: 6px 6px 6px 12px;
-  border-radius: var(--radius);
-  border: 1px solid var(--accent);
+  border-radius: var(--radius-group);
   background: var(--surface);
   font-weight: 600;
 }
@@ -311,15 +342,29 @@ function reprintRecent(doc: LabelDocument): void {
 .toast {
   position: fixed;
   left: 50%;
-  bottom: calc(84px + var(--safe-bottom));
+  bottom: calc(86px + var(--safe-bottom));
   transform: translateX(-50%);
   z-index: 60;
-  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 18px;
   border-radius: 999px;
   background: var(--text);
   color: var(--bg);
   max-width: calc(100% - 32px);
 }
+
+.toast button {
+  margin-right: -18px;
+  border-radius: 999px;
+  background: transparent;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .stage {
   display: contents;
 }

@@ -159,9 +159,9 @@ const steps = () => report.value?.steps ?? preSteps.value;
   display: grid;
   grid-template-columns: 28px 1fr;
   gap: 8px;
-  padding: 8px 10px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--surface);
 }
 
 .icon {
@@ -176,12 +176,12 @@ const steps = () => report.value?.steps ?? preSteps.value;
 
 .ok .icon {
   background: var(--ok);
-  color: #fff;
+  color: var(--surface);
 }
 
 .fail .icon {
   background: var(--danger);
-  color: #fff;
+  color: var(--surface);
 }
 
 .body {
@@ -199,9 +199,9 @@ code {
 }
 
 .device {
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 10px 12px;
+  border-radius: var(--radius-group);
+  background: var(--surface);
+  padding: 12px 14px;
 }
 
 .device h3 {

@@ -37,6 +37,11 @@
   --text: light-dark(#2e2c29, #e0ddd5);
   --muted: light-dark(#4f4c46, #c1bdb7);
   --border: light-dark(#cfcac0, #41454d);
+  /* Fondo di pulsanti e caselle: sopra va solo --text, gli altri colori scendono sotto 7:1
+     (docs/2026-12-25-interfaccia-morbida.md). */
+  --fill: light-dark(#e6e1d8, #30343b);
+  /* Interruttore spento: almeno 3:1 su --fill (stessi toni dei contorni in docs/2026-11-06-colori-riposanti.md). */
+  --switch-off: light-dark(#857b65, #7d8492);
   --accent: light-dark(#274e76, #a6c0df);
   --accent-text: light-dark(#ffffff, #16202c);
   --ok: light-dark(#205636, #93c9a6);
@@ -49,7 +54,9 @@
   --paper-shadow: light-dark(rgb(46 44 41 / 0.22), rgb(0 0 0 / 0.5));
   /* Etichetta nell'editor: bianca; un po' attenuata nel tema scuro (l'anteprima di stampa resta bianca). */
   --paper: light-dark(#ffffff, #e9e6df);
-  --radius: 12px;
+  --radius: 14px;
+  --radius-group: 18px;
+  --radius-panel: 26px;
   --tap: 48px;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -107,12 +114,17 @@ textarea {
 button {
   min-height: var(--tap);
   padding: 0 16px;
-  border: 1px solid var(--border);
+  border: 0;
   border-radius: var(--radius);
-  background: var(--surface);
+  background: var(--fill);
+  font-weight: 500;
   cursor: pointer;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
+}
+
+button small {
+  font-weight: 400;
 }
 
 button:disabled {
@@ -138,30 +150,48 @@ summary {
 
 button.primary {
   background: var(--accent);
-  border-color: var(--accent);
   color: var(--accent-text);
   font-weight: 600;
 }
 
+/* Senza fondo: il rosso su --fill scenderebbe sotto 7:1. */
 button.danger {
+  background: transparent;
   color: var(--danger);
+}
+
+/* «Ferma»: deve risaltare durante una stampa. */
+button.stop {
+  background: var(--danger);
+  color: var(--surface);
+  font-weight: 600;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 input[type='text'],
 input[type='number'],
+input:not([type]),
 select,
 textarea {
   width: 100%;
   min-height: var(--tap);
   padding: 8px 12px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--surface);
+  border: 0;
+  border-radius: 12px;
+  background: var(--fill);
+}
+
+:is(input, select, textarea):focus-visible {
+  outline-offset: -1px;
 }
 
 textarea {
   min-height: 88px;
-  resize: vertical;
+  resize: none;
 }
 
 label.field {
@@ -182,28 +212,80 @@ label.field {
   min-width: 0;
 }
 
+/*
+ * Scelte affiancate: una pastiglia (::before) sta sotto la scelta attiva. Le parti sono larghe
+ * uguali, quindi bastano il loro numero (--n) e la posizione di quella attiva (--i).
+ */
 .segmented {
+  --n: 2;
+  --i: 0;
+  position: relative;
   display: flex;
-  border: 1px solid var(--border);
+  padding: 3px;
   border-radius: var(--radius);
-  overflow: hidden;
+  background: var(--fill);
+}
+
+.segmented:has(> button:nth-child(3)) {
+  --n: 3;
+}
+
+.segmented:has(> button:nth-child(4)) {
+  --n: 4;
+}
+
+.segmented:has(> button:nth-child(2)[aria-pressed='true']) {
+  --i: 1;
+}
+
+.segmented:has(> button:nth-child(3)[aria-pressed='true']) {
+  --i: 2;
+}
+
+.segmented:has(> button:nth-child(4)[aria-pressed='true']) {
+  --i: 3;
+}
+
+.segmented:not(.multi):has(> button[aria-pressed='true'])::before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc((100% - 6px) / var(--n));
+  border-radius: 11px;
+  background: var(--accent);
+  transform: translateX(calc(var(--i) * 100%));
 }
 
 .segmented button {
+  position: relative;
   flex: 1 1 0;
-  border: 0;
-  border-radius: 0;
   min-width: 0;
+  min-height: var(--tap);
   padding: 0 6px;
-}
-
-.segmented button + button {
-  border-left: 1px solid var(--border);
+  border-radius: 11px;
+  background: transparent;
 }
 
 .segmented button[aria-pressed='true'] {
-  background: var(--accent);
   color: var(--accent-text);
+  font-weight: 600;
+}
+
+/* Più scelte insieme (grassetto, corsivo, sottolineato): ognuna ha la sua pastiglia. */
+.segmented.multi {
+  gap: 2px;
+}
+
+.segmented.multi button[aria-pressed='true'] {
+  background: var(--accent);
+}
+
+/* Riquadro che raggruppa contenuti dentro un pannello. */
+.card {
+  border-radius: var(--radius-group);
+  background: var(--surface);
 }
 
 .visually-hidden {

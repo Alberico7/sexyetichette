@@ -17,10 +17,10 @@ export const THEME_LABELS: Record<ThemePreference, string> = {
 };
 
 /**
- * Colore delle barre del browser e di Android per ciascun tema: quello dei pannelli
- * (`--surface` in base.css). Ripetuto in index.html; un test li confronta. Il manifest resta blu (docs/2026-11-10-pwa.md).
+ * Colore delle barre del browser e di Android per ciascun tema: quello del fondo
+ * (`--bg` in base.css), come la barra in alto. Ripetuto in index.html; un test li confronta. Il manifest resta blu (docs/2026-11-10-pwa.md).
  */
-export const META_COLORS: Record<EffectiveTheme, string> = { light: '#f8f6f1', dark: '#24272c' };
+export const META_COLORS: Record<EffectiveTheme, string> = { light: '#efece6', dark: '#1c1e22' };
 
 export function isThemePreference(v: unknown): v is ThemePreference {
   return v === 'auto' || v === 'light' || v === 'dark';

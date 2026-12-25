@@ -42,15 +42,13 @@ const showDiagnostics = () => CONNECTION_CODES.has(props.error.code);
 .banner {
   margin: 8px 12px 0;
   padding: 12px;
-  border-radius: var(--radius);
-  border: 1px solid var(--danger);
+  border-radius: var(--radius-group);
   background: color-mix(in srgb, var(--danger) 10%, var(--surface));
   display: grid;
   gap: 8px;
 }
 
 .banner.warning {
-  border-color: var(--warn);
   background: color-mix(in srgb, var(--warn) 10%, var(--surface));
 }
 

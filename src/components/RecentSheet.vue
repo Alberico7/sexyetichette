@@ -4,6 +4,7 @@ import { ref } from 'vue';
 import type { LabelDocument } from '@/model/types';
 import { formatWhen, recentSummary, type RecentLabel } from '@/storage/label-store';
 import { useRecentStore } from '@/stores/recent';
+import UiIcon from '@/components/UiIcon.vue';
 
 const emit = defineEmits<{ open: [doc: LabelDocument]; reprint: [doc: LabelDocument] }>();
 const recent = useRecentStore();
@@ -22,7 +23,7 @@ function clearAll(): void {
   <p v-if="recent.items.length === 0" class="muted" data-testid="recent-empty">
     Qui compaiono le ultime etichette stampate, da riaprire o ristampare con un tocco.
   </p>
-  <ul v-else class="list" data-testid="recent-list">
+  <ul v-else class="list card" data-testid="recent-list">
     <li v-for="r in recent.items" :key="r.id" class="item" data-testid="recent-item">
       <button
         type="button"
@@ -49,7 +50,7 @@ function clearAll(): void {
           data-testid="recent-remove"
           @click="recent.remove(r.id)"
         >
-          ✕
+          <UiIcon name="close" />
         </button>
       </div>
     </li>
@@ -81,16 +82,17 @@ function clearAll(): void {
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 8px;
 }
 
 .item {
   display: grid;
   gap: 6px;
-  padding: 8px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  padding: 10px 12px 12px;
   min-width: 0;
+}
+
+.item + .item {
+  background: linear-gradient(var(--border), var(--border)) 16px 0 / 100% 1px no-repeat;
 }
 
 .open {
@@ -102,7 +104,6 @@ function clearAll(): void {
   width: 100%;
   padding: 4px;
   background: transparent;
-  border: 0;
 }
 
 .thumb {
@@ -112,7 +113,7 @@ function clearAll(): void {
   object-fit: contain;
   background: #fff;
   border: 1px solid var(--border);
-  border-radius: 4px;
+  border-radius: 6px;
 }
 
 .thumb.empty {
@@ -145,8 +146,10 @@ function clearAll(): void {
   gap: 6px;
 }
 
-.actions button {
-  min-height: 48px;
+.remove {
+  display: grid;
+  place-items: center;
+  padding: 0;
 }
 
 .clear {

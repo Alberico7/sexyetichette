@@ -11,6 +11,7 @@ import { barcodeRotation, barcodeStatus } from '@/render/scene';
 import { landscapePhone } from '@/screen-shape';
 import { useDocumentStore } from '@/stores/document';
 import DictationControl from '@/components/DictationControl.vue';
+import ToggleSwitch from '@/components/ToggleSwitch.vue';
 import { lightMode } from '@/light-mode';
 
 const props = defineProps<{ element: BarcodeElement; autofocus?: boolean }>();
@@ -81,16 +82,14 @@ onMounted(() => {
   </p>
 
   <div class="row">
-    <button
-      type="button"
-      class="toggle grow"
+    <ToggleSwitch
+      class="grow"
       data-testid="barcode-show-text"
-      :aria-pressed="element.showText"
+      :on="element.showText"
       @click="update({ showText: !element.showText })"
     >
-      <span class="check" aria-hidden="true">{{ element.showText ? '✓' : '' }}</span>
       Testo sotto il codice
-    </button>
+    </ToggleSwitch>
     <button type="button" class="rotate" data-testid="barcode-rotate" @click="rotate90">Ruota 90°</button>
   </div>
 </template>
@@ -128,32 +127,9 @@ onMounted(() => {
   font-size: 0.9rem;
 }
 
-.toggle {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  text-align: left;
-  padding: 8px 12px;
-}
-
-.toggle .check {
-  width: 24px;
-  height: 24px;
-  border: 2px solid var(--border);
-  border-radius: 6px;
-  display: grid;
-  place-items: center;
-  font-weight: 700;
-}
-
-.toggle[aria-pressed='true'] .check {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-text);
-}
-
 .rotate {
   flex: none;
+  align-self: stretch;
 }
 
 /* Orizzontale con la tastiera aperta: resta solo la casella (docs/2026-11-08-orizzontale-tastiera.md). */

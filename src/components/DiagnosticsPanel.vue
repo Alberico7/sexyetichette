@@ -75,12 +75,11 @@ watch(tab, async (t) => {
 /* Le schede restano in alto mentre si scorrono i risultati. */
 .tabs-bar {
   position: sticky;
-  top: -16px;
+  top: calc(-1 * var(--sheet-top));
   z-index: 2;
-  margin: -16px -16px 0;
-  padding: 12px 16px 8px;
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
+  margin: calc(-1 * var(--sheet-top)) -16px 0;
+  padding: 8px 16px;
+  background: var(--bg);
 }
 
 .tabs button {

@@ -91,11 +91,11 @@ test('versione nuova: compare «Aggiorna», la pagina si ricarica e il testo res
   await expect.poll(() => labelTexts(page), 'testo ancora sull’etichetta').toContain('Resta qui');
 });
 
-test('le barre di Android hanno il colore dei pannelli, anche col tema scuro', async ({ page }) => {
+test('le barre di Android hanno il colore del fondo, anche col tema scuro', async ({ page }) => {
   const meta = () => page.locator('meta[name="theme-color"]').getAttribute('content');
   await page.goto('/?sim');
-  expect(await meta()).toBe('#f8f6f1');
+  expect(await meta()).toBe('#efece6');
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.reload();
-  expect(await meta()).toBe('#24272c');
+  expect(await meta()).toBe('#1c1e22');
 });

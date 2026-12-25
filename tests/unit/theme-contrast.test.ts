@@ -41,6 +41,12 @@ describe.each(['light', 'dark'] as const)('tema %s', (theme) => {
     }
   });
 
+  // Fondo di pulsanti e caselle (docs/2026-12-25-interfaccia-morbida.md).
+  it('testo principale ≥ 7:1 su --fill; interruttore spento ≥ 3:1', () => {
+    expect(contrast(themeColor('text', theme), themeColor('fill', theme))).toBeGreaterThanOrEqual(7);
+    expect(contrast(themeColor('switch-off', theme), themeColor('fill', theme))).toBeGreaterThanOrEqual(3);
+  });
+
   it('scritta sui pulsanti principali ≥ 7:1', () => {
     expect(contrast(themeColor('accent-text', theme), themeColor('accent', theme))).toBeGreaterThanOrEqual(7);
   });

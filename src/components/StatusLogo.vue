@@ -110,7 +110,7 @@ const logoUrl = `url("${import.meta.env.BASE_URL}icona-ritagliabile.svg")`;
     700 12px/18px system-ui,
     sans-serif;
   text-align: center;
-  box-shadow: 0 0 0 2px var(--surface);
+  box-shadow: 0 0 0 2px var(--bg);
 }
 /* Orizzontale su telefono: 44 px come i pulsanti della barra più bassa (docs/2026-11-08-orizzontale.md). */
 @media (max-height: 600px) {

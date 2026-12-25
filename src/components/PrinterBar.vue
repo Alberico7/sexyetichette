@@ -95,8 +95,11 @@ const themeLabel = computed(
   /* 6 px: senza la diagnostica (versione finale) «Stampante non collegata» ci sta intera a 412 px. */
   gap: 6px;
   padding: calc(8px + var(--safe-top)) 10px 8px;
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.bar button {
+  border-radius: 999px;
 }
 
 .theme {

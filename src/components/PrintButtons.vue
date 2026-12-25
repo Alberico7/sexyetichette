@@ -26,7 +26,7 @@ const multi = computed(() =>
     <button
       v-if="multi"
       type="button"
-      class="danger"
+      class="stop"
       :data-testid="`${testid}-stop`"
       :disabled="printer.stopRequested"
       @click="printer.requestStop()"
@@ -36,7 +36,7 @@ const multi = computed(() =>
     <button
       v-else
       type="button"
-      class="primary"
+      class="primary main"
       :data-testid="`${testid}-print`"
       :disabled="printing"
       @click="emit('print')"
@@ -46,7 +46,7 @@ const multi = computed(() =>
     <button
       v-if="!multi"
       type="button"
-      class="copies"
+      class="primary copies"
       :data-testid="`${testid}-copies`"
       aria-label="Stampa più copie"
       :disabled="printing"
@@ -61,7 +61,7 @@ const multi = computed(() =>
 .print-pair {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 40px;
-  gap: 4px;
+  gap: 2px;
   min-width: 0;
 }
 
@@ -69,7 +69,14 @@ const multi = computed(() =>
   grid-template-columns: minmax(0, 1fr);
 }
 
+/* Un pulsante solo in due parti: gli angoli interni sono quasi dritti. */
+.main {
+  border-start-end-radius: 6px;
+  border-end-end-radius: 6px;
+}
+
 .copies {
-  font-weight: 600;
+  border-start-start-radius: 6px;
+  border-end-start-radius: 6px;
 }
 </style>

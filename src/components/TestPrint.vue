@@ -248,8 +248,8 @@ async function print(): Promise<void> {
   display: grid;
   gap: 8px;
   padding: 12px;
-  border: 1px solid var(--accent);
-  border-radius: var(--radius);
+  border-radius: var(--radius-group);
+  background: var(--surface);
 }
 
 .confirm p {
@@ -277,15 +277,20 @@ async function print(): Promise<void> {
 }
 
 fieldset {
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 8px 10px 10px;
+  display: grid;
+  gap: 10px;
+  border: 0;
+  border-radius: var(--radius-group);
+  background: var(--surface);
+  padding: 12px 14px 14px;
   margin: 0;
   min-width: 0;
 }
 
+/* «float»: la domanda sta dentro il riquadro, non sul bordo. */
 legend {
-  padding: 0 4px;
+  float: left;
+  padding: 0;
   font-size: 0.92rem;
 }
 
@@ -302,8 +307,8 @@ legend {
 }
 
 .choices button[aria-pressed='true'] {
-  border-color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--accent);
+  background: var(--accent);
+  color: var(--accent-text);
   font-weight: 600;
 }
 

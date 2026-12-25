@@ -7,6 +7,8 @@ import { insertDictation } from '@/voice/dictation';
 import DictationControl from '@/components/DictationControl.vue';
 import { lightMode } from '@/light-mode';
 import SymbolButtons from '@/components/SymbolButtons.vue';
+import ToggleSwitch from '@/components/ToggleSwitch.vue';
+import UiIcon from '@/components/UiIcon.vue';
 import { resolveFontSize } from '@/render/scene';
 import { landscapePhone, screenShape } from '@/screen-shape';
 import { FONT_OPTIONS } from '@/model/fonts';
@@ -145,17 +147,21 @@ function rotate90(): void {
 
   <SymbolButtons @insert="insertSymbol" />
 
-  <button type="button" class="toggle" data-testid="auto-fit" :aria-pressed="!!element.autoFit" @click="toggleAutoFit">
-    <span class="check" aria-hidden="true">{{ element.autoFit ? '✓' : '' }}</span>
+  <ToggleSwitch
+    class="auto-fit"
+    data-testid="auto-fit"
+    :on="!!element.autoFit"
+    hint="riempie il riquadro, a capo solo con Invio"
+    @click="toggleAutoFit"
+  >
     Adatta automaticamente
-    <small>riempie il riquadro, a capo solo con Invio</small>
-  </button>
+  </ToggleSwitch>
   <p v-if="element.autoFit && fitted.overflow" class="overflow" role="status" data-testid="fit-overflow">
     Il testo non entra nel riquadro: allarga il riquadro o accorcia il testo.
   </p>
 
   <details class="more" data-testid="more-options">
-    <summary>Altre opzioni</summary>
+    <summary>Altre opzioni <UiIcon name="chevron" /></summary>
     <div class="more-body">
       <div class="row">
         <label class="field grow">
@@ -184,7 +190,7 @@ function rotate90(): void {
       </div>
 
       <div class="row">
-        <div class="segmented grow style" role="group" aria-label="Stile">
+        <div class="segmented multi grow style" role="group" aria-label="Stile">
           <button
             type="button"
             data-testid="bold"
@@ -248,12 +254,10 @@ function rotate90(): void {
         </div>
       </div>
 
-      <div class="row">
-        <button type="button" class="grow" :aria-pressed="element.invert" @click="update({ invert: !element.invert })">
-          {{ element.invert ? 'Bianco su nero ✓' : 'Bianco su nero' }}
-        </button>
-        <button type="button" class="grow" @click="rotate90">Ruota 90°</button>
-      </div>
+      <ToggleSwitch data-testid="invert" :on="element.invert" @click="update({ invert: !element.invert })">
+        Bianco su nero
+      </ToggleSwitch>
+      <button type="button" @click="rotate90">Ruota 90°</button>
     </div>
   </details>
 </template>
@@ -279,27 +283,26 @@ function rotate90(): void {
 }
 
 .more {
-  border: 1px solid var(--border);
   border-radius: var(--radius);
+  background: var(--bg);
 }
 
 .more summary {
   min-height: var(--tap);
   display: flex;
   align-items: center;
-  padding: 0 12px;
+  padding: 0 14px;
   cursor: pointer;
   font-weight: 600;
 }
 
-.more summary::after {
-  content: '▾';
+.more summary .ui-icon {
   margin-left: auto;
   color: var(--muted);
 }
 
-.more[open] summary::after {
-  content: '▴';
+.more[open] summary .ui-icon {
+  transform: rotate(180deg);
 }
 
 .more summary::-webkit-details-marker {
@@ -315,36 +318,6 @@ function rotate90(): void {
 .size {
   width: 130px;
   flex: none;
-}
-
-.toggle {
-  display: grid;
-  grid-template-columns: 28px 1fr;
-  align-items: center;
-  text-align: left;
-  column-gap: 8px;
-  padding: 8px 12px;
-}
-
-.toggle .check {
-  grid-row: span 2;
-  width: 24px;
-  height: 24px;
-  border: 2px solid var(--border);
-  border-radius: 6px;
-  display: grid;
-  place-items: center;
-  font-weight: 700;
-}
-
-.toggle[aria-pressed='true'] .check {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-text);
-}
-
-.toggle small {
-  color: var(--muted);
 }
 
 .overflow {
@@ -365,7 +338,7 @@ function rotate90(): void {
 
 /* Orizzontale con la tastiera aperta: resta solo la casella, alta quanto lo spazio (docs/2026-11-08-orizzontale-tastiera.md). */
 @media (max-height: 260px) {
-  :root[data-screen='landscape'] .toggle,
+  :root[data-screen='landscape'] .auto-fit,
   :root[data-screen='landscape'] .overflow,
   :root[data-screen='landscape'] .more {
     display: none;

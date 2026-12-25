@@ -3,6 +3,7 @@ import { computed, nextTick, ref, watch } from 'vue';
 import { usePrintWarnings } from '@/composables/quick-print';
 import { MAX_COPIES, clampCopies } from '@/printer/print-flow';
 import type { Density } from '@/printer/types';
+import UiIcon from '@/components/UiIcon.vue';
 import { paintPreview } from '@/render/preview';
 import { useDocumentStore } from '@/stores/document';
 import { usePreviewStore } from '@/stores/preview';
@@ -128,7 +129,7 @@ async function doPrint(): Promise<void> {
         Copie
         <div class="row">
           <button type="button" aria-label="Una copia in meno" :disabled="printer.copies <= 1" @click="step(-1)">
-            −
+            <UiIcon name="minus" />
           </button>
           <input
             v-model.number="printer.copies"
@@ -141,7 +142,7 @@ async function doPrint(): Promise<void> {
             @change="printer.copies = clampCopies(printer.copies)"
           />
           <button type="button" aria-label="Una copia in più" :disabled="printer.copies >= MAX_COPIES" @click="step(1)">
-            +
+            <UiIcon name="plus" />
           </button>
         </div>
       </div>
@@ -161,41 +162,43 @@ async function doPrint(): Promise<void> {
         </div>
       </div>
 
-      <button
-        v-if="multiProgress"
-        type="button"
-        class="danger print"
-        data-testid="print-stop"
-        :disabled="printer.stopRequested"
-        @click="printer.requestStop()"
-      >
-        {{ printer.stopRequested ? 'Fermo…' : `Ferma · ${multiProgress.sent} di ${multiProgress.total}` }}
-      </button>
-      <button
-        v-else
-        type="button"
-        class="primary print"
-        data-testid="print-button"
-        :disabled="!canPrint"
-        @click="doPrint"
-      >
-        {{
-          printer.state === 'printing'
-            ? 'Stampa in corso…'
-            : printer.copies > 1
-              ? `Stampa ${printer.copies} copie`
-              : 'Stampa'
-        }}
-      </button>
+      <div class="print-bar">
+        <button
+          v-if="multiProgress"
+          type="button"
+          class="stop print"
+          data-testid="print-stop"
+          :disabled="printer.stopRequested"
+          @click="printer.requestStop()"
+        >
+          {{ printer.stopRequested ? 'Fermo…' : `Ferma · ${multiProgress.sent} di ${multiProgress.total}` }}
+        </button>
+        <button
+          v-else
+          type="button"
+          class="primary print"
+          data-testid="print-button"
+          :disabled="!canPrint"
+          @click="doPrint"
+        >
+          {{
+            printer.state === 'printing'
+              ? 'Stampa in corso…'
+              : printer.copies > 1
+                ? `Stampa ${printer.copies} copie`
+                : 'Stampa'
+          }}
+        </button>
+      </div>
     </div>
   </div>
 </template>
 
 <style scoped>
 .preview-wrap {
-  background: repeating-conic-gradient(var(--surface-2) 0 25%, var(--bg) 0 50%) 0 0 / 16px 16px;
-  border-radius: var(--radius);
-  padding: 12px;
+  background: var(--surface);
+  border-radius: var(--radius-group);
+  padding: 14px;
   display: grid;
   place-items: center;
   overflow: hidden;
@@ -246,8 +249,21 @@ async function doPrint(): Promise<void> {
 .print {
   width: 100%;
   min-height: 56px;
+  border-radius: var(--radius-group);
   font-size: 1.1rem;
 }
+
+/* «Stampa» resta in vista in fondo mentre il resto scorre; copre fino al bordo del pannello. */
+.print-bar {
+  position: sticky;
+  /* Il bordo «sticky» parte dal margine interno del pannello (16 px). */
+  bottom: -16px;
+  z-index: 1;
+  margin-bottom: -16px;
+  padding: 4px 0 16px;
+  background: var(--bg);
+}
+
 .print-sheet,
 .ps-preview,
 .ps-controls {
@@ -270,11 +286,14 @@ async function doPrint(): Promise<void> {
     min-width: 0;
   }
 
-  /* «Stampa» sempre in vista anche se gli avvisi allungano la colonna. */
   :root[data-screen='landscape'] .print {
-    position: sticky;
-    bottom: 0;
     min-height: 52px;
+  }
+
+  :root[data-screen='landscape'] .print-bar {
+    bottom: -10px;
+    margin-bottom: -10px;
+    padding-bottom: 10px;
   }
 }
 

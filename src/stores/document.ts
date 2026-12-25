@@ -90,6 +90,24 @@ export const useDocumentStore = defineStore('document', () => {
     touch(doc.value);
   }
 
+  /**
+   * Rimette un elemento eliminato, allo stesso posto nell'ordine, e lo seleziona («Annulla»).
+   * Un'etichetta rimasta vuota può aver preso intanto il formato del rotolo letto: torna quello di
+   * prima, altrimenti il testo finirebbe fuori posto.
+   */
+  function restoreElement(
+    element: LabelElement,
+    index: number,
+    before: Pick<LabelDocument, 'media' | 'direction'>,
+  ): void {
+    if (doc.value.elements.some((e) => e.id === element.id)) return;
+    if (doc.value.media.id !== before.media.id || doc.value.direction !== before.direction)
+      setMedia(before.media, before.direction);
+    doc.value.elements.splice(index, 0, element);
+    selectedId.value = element.id;
+    touch(doc.value);
+  }
+
   /** Elimina il testo o il codice se è rimasto vuoto (es. pannello chiuso senza scrivere). */
   function removeIfEmpty(id: string | null): void {
     if (!id) return;
@@ -139,6 +157,7 @@ export const useDocumentStore = defineStore('document', () => {
     addBarcode,
     updateElement,
     removeElement,
+    restoreElement,
     removeIfEmpty,
     replaceDocument,
     saveNow,

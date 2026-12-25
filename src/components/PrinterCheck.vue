@@ -175,9 +175,9 @@ async function start(): Promise<void> {
   display: grid;
   grid-template-columns: 28px 1fr;
   gap: 8px;
-  padding: 8px 10px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--surface);
 }
 
 .icon {
@@ -192,17 +192,17 @@ async function start(): Promise<void> {
 
 .ok .icon {
   background: var(--ok);
-  color: #fff;
+  color: var(--surface);
 }
 
 .warn .icon {
   background: var(--warn);
-  color: #fff;
+  color: var(--surface);
 }
 
 .fail .icon {
   background: var(--danger);
-  color: #fff;
+  color: var(--surface);
 }
 
 .body {

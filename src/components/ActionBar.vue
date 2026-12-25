@@ -91,11 +91,14 @@ const emit = defineEmits<{
 .actions {
   display: grid;
   /* ＋ Testo · Modifica · Elimina · anteprima · Stampa (con un elemento selezionato) */
-  grid-template-columns: repeat(3, minmax(0, 1fr)) 44px minmax(0, 1.55fr);
-  gap: 6px;
-  padding: 8px 8px calc(8px + var(--safe-bottom));
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr) minmax(0, 1fr) 44px minmax(0, 1.6fr);
+  gap: 4px;
+  /* Staccata dai bordi. */
+  margin: 0 6px calc(8px + var(--safe-bottom));
+  padding: 6px;
+  border-radius: var(--radius-panel);
   background: var(--surface);
-  border-top: 1px solid var(--border);
+  box-shadow: 0 4px 18px rgb(0 0 0 / 0.12);
 }
 
 /* Niente selezionato: ＋ Testo · codice · Recenti · anteprima · Stampa */
@@ -113,10 +116,64 @@ const emit = defineEmits<{
 }
 
 .actions :deep(button) {
-  padding: 0 4px;
+  padding: 0 2px;
   min-height: 52px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.actions > button {
+  border-radius: 20px;
+}
+
+.actions :deep(.main) {
+  border-start-start-radius: 20px;
+  border-end-start-radius: 20px;
+}
+
+.actions :deep(.copies) {
+  border-start-end-radius: 20px;
+  border-end-end-radius: 20px;
+}
+
+.actions :deep(.stop) {
+  border-radius: 20px;
+}
+
+/* Telefoni stretti (360 punti): scritte più piccole, ma intere. */
+@media (max-width: 380px) {
+  .actions {
+    gap: 3px;
+    margin-inline: 4px;
+  }
+
+  .actions :deep(button) {
+    padding: 0;
+    font-size: 0.8rem;
+  }
+
+  .actions.three {
+    grid-template-columns: minmax(0, 1fr) 48px 48px 48px minmax(0, 1.6fr);
+  }
+
+  .actions.three :deep(button) {
+    font-size: 0.9rem;
+  }
+}
+
+/* Orizzontale su telefono: attaccata ai bordi, lo spazio serve all'etichetta. */
+@media (max-height: 600px) {
+  :root[data-screen='landscape'] .actions {
+    margin: 0;
+    padding-bottom: calc(6px + var(--safe-bottom));
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+
+/* Modo leggero: niente ombre (docs/2026-12-12-modo-leggero.md). */
+:root[data-leggero] .actions {
+  box-shadow: none;
 }
 </style>

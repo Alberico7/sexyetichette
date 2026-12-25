@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, watch } from 'vue';
+import UiIcon from './UiIcon.vue';
 
 const props = defineProps<{ open: boolean; title: string }>();
 const emit = defineEmits<{ close: [] }>();
@@ -25,7 +26,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
       <section class="sheet" role="dialog" aria-modal="true" :aria-label="title">
         <header class="sheet-header">
           <h2>{{ title }}</h2>
-          <button class="close" type="button" aria-label="Chiudi" @click="emit('close')">✕</button>
+          <button class="close" type="button" aria-label="Chiudi" @click="emit('close')">
+            <UiIcon name="close" />
+          </button>
         </header>
         <div class="sheet-body">
           <slot />
@@ -55,8 +58,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
   max-height: 88dvh;
   display: flex;
   flex-direction: column;
-  background: var(--surface);
-  border-radius: 18px 18px 0 0;
+  background: var(--bg);
+  border-radius: var(--radius-panel) var(--radius-panel) 0 0;
   box-shadow: 0 -8px 24px rgb(0 0 0 / 0.15);
   padding-bottom: var(--safe-bottom);
 }
@@ -65,28 +68,47 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 8px 8px 16px;
-  border-bottom: 1px solid var(--border);
+  padding: 10px 10px 2px 20px;
 }
 
 .sheet-header h2 {
   flex: 1;
   margin: 0;
-  font-size: 1.1rem;
+  font-size: 1.3rem;
+  letter-spacing: -0.01em;
 }
 
+/* Si tocca su 48 px; il cerchio che si vede è di 36. */
 .close {
+  position: relative;
+  display: grid;
+  place-items: center;
   width: var(--tap);
   padding: 0;
-  border: 0;
   background: transparent;
-  font-size: 1.2rem;
+}
+
+.close::before {
+  content: '';
+  position: absolute;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--fill);
+}
+
+.close .ui-icon {
+  position: relative;
+  width: 20px;
+  height: 20px;
 }
 
 .sheet-body {
+  /* Le schede della Diagnostica restano in alto coprendo anche questo spazio. */
+  --sheet-top: 10px;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 16px;
+  padding: var(--sheet-top) 16px 16px;
   display: grid;
   /* Ogni riga alta quanto il suo contenuto: su schermi bassi si scorre invece di
      schiacciare (l'anteprima veniva tagliata su un Realme GT Master Edition con Brave). */
@@ -147,6 +169,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
   }
 
   :root[data-screen='landscape'] .sheet-body {
+    --sheet-top: 4px;
     padding: 4px 16px;
   }
 }

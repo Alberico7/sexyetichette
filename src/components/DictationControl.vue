@@ -98,7 +98,6 @@ function onPointerDown(e: PointerEvent): void {
 
 .mic.listening {
   background: var(--danger);
-  border-color: var(--danger);
   color: var(--surface);
 }
 
@@ -132,8 +131,8 @@ function onPointerDown(e: PointerEvent): void {
   display: grid;
   gap: 8px;
   padding: 10px 12px;
-  border: 1px solid var(--border);
   border-radius: var(--radius);
+  background: var(--bg);
 }
 
 .dictation-confirm p {

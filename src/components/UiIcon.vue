@@ -4,7 +4,8 @@
  * come «Recenti» e come le icone del Compilatore misure. Disegni fatti qui.
  * Vedi docs/2026-12-05-icone-monocromatiche.md.
  */
-export type UiIconName = 'eye' | 'wrench' | 'theme-auto' | 'sun' | 'moon';
+export type UiIconName =
+  'eye' | 'wrench' | 'theme-auto' | 'sun' | 'moon' | 'close' | 'check' | 'minus' | 'plus' | 'chevron';
 
 defineProps<{ name: UiIconName }>();
 </script>
@@ -38,6 +39,11 @@ defineProps<{ name: UiIconName }>();
       />
     </template>
     <path v-else-if="name === 'moon'" d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" />
+    <path v-else-if="name === 'close'" d="M6.5 6.5l11 11M17.5 6.5l-11 11" />
+    <path v-else-if="name === 'check'" d="M5 12.5l4.5 4.5L19 7.5" />
+    <path v-else-if="name === 'minus'" d="M6 12h12" />
+    <path v-else-if="name === 'plus'" d="M6 12h12M12 6v12" />
+    <path v-else-if="name === 'chevron'" d="M7 10l5 5 5-5" />
   </svg>
 </template>
 

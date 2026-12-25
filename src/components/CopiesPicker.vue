@@ -106,12 +106,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
 }
 
 .keypad .fn {
-  color: var(--muted);
   font-size: 1.3rem;
 }
 
 .go {
   min-height: 56px;
+  border-radius: var(--radius-group);
   font-size: 1.1rem;
 }
 .copies-picker {
