@@ -5,7 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { zipSync, strToU8, gunzipSync } from 'fflate';
 import { VOICE_CACHE_NAME, VOICE_MODEL_KEY } from '@/voice/model-cache';
-import { VOSK_ZIP_SHA256, loadVoskModelFile } from '@/voice/vosk-model';
+import { VOSK_ZIP_SHA256, ensureVoskModel, loadVoskModelFile } from '@/voice/vosk-model';
 
 /** Un piccolo zip con la stessa forma del modello vero. */
 const ZIP = zipSync({
@@ -80,5 +80,39 @@ describe('modello di Vosk', () => {
   it('scaricamento non riuscito: errore con il codice', async () => {
     vi.spyOn(window, 'fetch').mockResolvedValue(new Response('no', { status: 503 }));
     await expect(loadVoskModelFile(() => {})).rejects.toThrow('503');
+  });
+
+  it('rete bloccata a metà: errore dopo il tempo massimo, richiesta annullata, niente conservato', async () => {
+    for (let i = 0; i < 3; i++) {
+      let signal: AbortSignal | null | undefined;
+      vi.spyOn(window, 'fetch').mockImplementation((_url, init) => {
+        signal = init?.signal;
+        // Il primo pezzo arriva, poi più niente.
+        const body = new ReadableStream<Uint8Array>({ start: (c) => c.enqueue(ZIP.slice(0, 10)) });
+        return Promise.resolve(new Response(body, { headers: { 'content-length': String(ZIP.length) } }));
+      });
+      await expect(ensureVoskModel(() => {}, false, 50)).rejects.toThrow('la rete non risponde');
+      expect(signal?.aborted).toBe(true);
+      expect(await cached()).toBe(false);
+    }
+  });
+
+  it('rete lenta ma attiva: non viene interrotta', async () => {
+    officialHash();
+    vi.spyOn(window, 'fetch').mockImplementation(() => {
+      const step = Math.ceil(ZIP.length / 6);
+      let at = 0;
+      const body = new ReadableStream<Uint8Array>({
+        async pull(c) {
+          await new Promise((r) => setTimeout(r, 60));
+          if (at >= ZIP.length) c.close();
+          else c.enqueue(ZIP.slice(at, (at += step)));
+        },
+      });
+      return Promise.resolve(new Response(body, { headers: { 'content-length': String(ZIP.length) } }));
+    });
+    // In tutto circa 400 ms, con un limite di 250 ms fra un pezzo e l'altro.
+    const data = await ensureVoskModel(() => {}, false, 250);
+    expect([data.downloadedBytes, data.inCache]).toEqual([ZIP.length, true]);
   });
 });

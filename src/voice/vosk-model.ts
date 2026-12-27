@@ -8,6 +8,7 @@
  * Vedi docs/2026-11-10-prova-dettatura.md e docs/2026-11-10-dettatura.md.
  */
 import { gzip, unzip } from 'fflate';
+import { startActiveTimeout } from './active-timeout';
 import { VOICE_MODEL_KEY, openVoiceCache } from './model-cache';
 import { createTar, entriesFromFiles, sha256Hex } from './tar';
 
@@ -27,15 +28,40 @@ export interface VoskModelFile {
 
 type Progress = (text: string, fraction?: number) => void;
 
-async function download(onProgress: Progress): Promise<Uint8Array> {
-  const res = await fetch(VOSK_ZIP_URL);
+/** Senza ricevere dati per questo tempo lo scaricamento si ferma. Una rete lenta ma attiva non c'entra. */
+export const STALL_TIMEOUT_MS = 30_000;
+
+/** Un passo dello scaricamento, con il tempo massimo; oltre, la richiesta si annulla. */
+function notStalled<T>(step: Promise<T>, request: AbortController, stallMs: number): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const stopTimeout = startActiveTimeout(stallMs, () => {
+      const err = new Error('la rete non risponde, riprova');
+      request.abort(err);
+      reject(err);
+    });
+    void step.then(resolve, reject).finally(() => stopTimeout());
+  });
+}
+
+async function download(onProgress: Progress, stallMs: number): Promise<Uint8Array> {
+  const request = new AbortController();
+  try {
+    return await receive(onProgress, request, stallMs);
+  } catch (e) {
+    request.abort(); // qualunque errore: niente scaricamento che continua da solo
+    throw e;
+  }
+}
+
+async function receive(onProgress: Progress, request: AbortController, stallMs: number): Promise<Uint8Array> {
+  const res = await notStalled(fetch(VOSK_ZIP_URL, { signal: request.signal }), request, stallMs);
   if (!res.ok || !res.body) throw new Error(`scaricamento non riuscito (${res.status})`);
   const total = Number(res.headers.get('content-length')) || VOSK_ZIP_BYTES;
   const out = new Uint8Array(total);
   const reader = res.body.getReader();
   let loaded = 0;
   for (;;) {
-    const { done, value } = await reader.read();
+    const { done, value } = await notStalled(reader.read(), request, stallMs);
     if (done) break;
     if (loaded + value.length > out.length) throw new Error('il file è più grande del previsto');
     out.set(value, loaded);
@@ -68,14 +94,18 @@ export interface VoskModelData {
  * Con `needBlob` restituisce anche il file; lo restituisce comunque se non si è potuto
  * conservare (spazio esaurito), così non si riscarica.
  */
-export async function ensureVoskModel(onProgress: Progress, needBlob = false): Promise<VoskModelData> {
+export async function ensureVoskModel(
+  onProgress: Progress,
+  needBlob = false,
+  stallMs = STALL_TIMEOUT_MS,
+): Promise<VoskModelData> {
   const cache = await openVoiceCache();
   const cached = await cache?.match(VOICE_MODEL_KEY);
   if (cached) {
     onProgress('Modello già nel browser, caricamento…');
     return { downloadedBytes: 0, inCache: true, blob: needBlob ? await cached.blob() : undefined };
   }
-  const zip = await download(onProgress);
+  const zip = await download(onProgress, stallMs);
   onProgress('Controllo dell’impronta…');
   const hash = await sha256Hex(zip);
   if (hash !== VOSK_ZIP_SHA256) throw new Error('il file scaricato non è quello ufficiale (impronta diversa)');

@@ -8,6 +8,7 @@
  * - Altrimenti, o se l'indirizzo fisso non va → riserva con un indirizzo blob:, poi si
  *   toglie la copia blob dall'archivio.
  */
+import { startActiveTimeout } from './active-timeout';
 import type { VoiceProgress } from './engine';
 import { voskFolder, type PruneResult } from './vosk-archive';
 
@@ -17,6 +18,22 @@ export type ModelPath = 'estratto' | 'cache' | 'riserva';
 export interface VoskModelLike {
   on(event: 'load' | 'error', listener: (message: { result?: boolean; error?: string }) => void): void;
   terminate(): void;
+}
+
+/** Tempo lasciato al worker per chiudersi da solo, prima di fermarlo. */
+export const STOP_GRACE_MS = 5000;
+
+/**
+ * Chiude il modello e libera la memoria (circa 530 MB). `terminate()` di vosk-browser 0.0.8 manda
+ * solo un messaggio: un worker bloccato non lo legge e resterebbe in memoria. Per questo si ferma
+ * anche il worker vero, un campo privato della libreria; con `graceMs` a 0, subito.
+ */
+export function stopVoskModel(model: VoskModelLike, graceMs = STOP_GRACE_MS): void {
+  const { worker } = model as unknown as { worker?: Partial<Worker> };
+  const kill = () => worker?.terminate?.();
+  model.terminate();
+  if (graceMs > 0) setTimeout(kill, graceMs);
+  else kill();
 }
 
 /**
@@ -33,26 +50,24 @@ export const OPEN_TIMEOUT_MS = 180_000;
 export function openVoskModel<M extends VoskModelLike>(model: M, timeoutMs = OPEN_TIMEOUT_MS): Promise<M> {
   return new Promise((resolve, reject) => {
     let settled = false;
-    const timer = setTimeout(
-      () =>
-        fail(
-          `il riconoscimento non si è preparato in ${Math.round(timeoutMs / 1000)} s. ` +
-            'Su Vanadium attiva «JavaScript JIT» per questo sito.',
-        ),
-      timeoutMs,
+    const stopTimeout = startActiveTimeout(timeoutMs, () =>
+      fail(
+        `il riconoscimento non si è preparato in ${Math.round(timeoutMs / 1000)} s. ` +
+          'Su Vanadium attiva «JavaScript JIT» per questo sito.',
+      ),
     );
     const fail = (reason: string) => {
       if (settled) return;
       settled = true;
-      clearTimeout(timer);
-      model.terminate();
+      stopTimeout();
+      stopVoskModel(model, 0);
       reject(new Error(reason));
     };
     model.on('load', (m) => {
       if (settled) return;
       if (m.result) {
         settled = true;
-        clearTimeout(timer);
+        stopTimeout();
         resolve(model);
       } else fail('il modello non si è caricato');
     });

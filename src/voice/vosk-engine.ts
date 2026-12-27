@@ -5,12 +5,13 @@
  */
 import { Model } from 'vosk-browser';
 import { diagLog } from '@/diagnostics/log';
+import { startActiveTimeout } from './active-timeout';
 import { TARGET_RATE, durationMs, resample } from './audio';
 import type { VoiceEngine, VoiceProgress, VoiceResult } from './engine';
 import { voiceModelUrl } from './model-cache';
 import { pruneVoskArchive } from './vosk-archive';
 import { ensureVoskModel } from './vosk-model';
-import { openVoskModel, openVoskModelSource, type VoskModelLike } from './vosk-source';
+import { STOP_GRACE_MS, openVoskModel, openVoskModelSource, stopVoskModel } from './vosk-source';
 
 type Recognizer = InstanceType<Model['KaldiRecognizer']>;
 
@@ -47,6 +48,16 @@ class Capture extends AudioWorkletProcessor {
 registerProcessor('${CAPTURE}', Capture);
 `;
 
+/**
+ * Tempo massimo per avere la frase dopo aver lasciato il pulsante. Largo di proposito: su
+ * Vanadium senza JIT il riconoscimento ha richiesto fino a 27 s.
+ */
+export const RESULT_TIMEOUT_MS = 120_000;
+
+/** Chiude senza errori anche un AudioContext già chiuso. */
+const closeContext = (ctx: AudioContext | null) => void ctx?.close().catch(() => {});
+const stopTracks = (stream: MediaStream | null) => stream?.getTracks().forEach((t) => t.stop());
+
 export class VoskVoice implements VoiceEngine {
   private ready: Promise<void> | null = null;
   private model: Model | null = null;
@@ -60,7 +71,14 @@ export class VoskVoice implements VoiceEngine {
   private samples = 0;
   private segments: string[] = [];
   private onPartial: ((text: string) => void) | null = null;
-  private finishing: ((text: string) => void) | null = null;
+  /** Chiude l'attesa della frase finita, con il testo o con un errore. */
+  private finishing: ((result: string | Error) => void) | null = null;
+  /** L'ultima frase chiesta al worker: la successiva aspetta il suo turno. */
+  private lastResult: Promise<string | Error> = Promise.resolve('');
+  /** Cambia a ogni apertura e chiusura del microfono: un'apertura superata si ferma da sola. */
+  private micTurn = 0;
+
+  constructor(private readonly resultTimeoutMs = RESULT_TIMEOUT_MS) {}
 
   prepare(onProgress?: VoiceProgress): Promise<void> {
     this.ready ??= this.load(onProgress ?? (() => {})).catch((e: unknown) => {
@@ -80,13 +98,13 @@ export class VoskVoice implements VoiceEngine {
         serviceWorkerControls: () => !!navigator.serviceWorker?.controller,
         ensureInCache: (p) => ensureVoskModel(p),
         modelBlob: async (p) => (await ensureVoskModel(p, true)).blob!,
-        open: (url) => openVoskModel(new Model(url, -1) as Model & VoskModelLike),
+        open: (url) => openVoskModel(new Model(url, -1)),
         log: (text) => diagLog.add('app', text),
       },
       onProgress,
     );
     if (this.released) {
-      model.terminate();
+      stopVoskModel(model);
       return;
     }
     this.model = model;
@@ -96,16 +114,13 @@ export class VoskVoice implements VoiceEngine {
       if (partial && this.listening) this.onPartial?.([...this.segments, partial].join(' '));
     });
     rec.on('result', (m) => {
+      if (this.rec !== rec) return;
       const text = (m as { result: { text: string } }).result.text;
       if (text) {
         this.segments.push(text);
         if (this.listening) this.onPartial?.(this.segments.join(' '));
       }
-      if (this.finishing) {
-        const done = this.finishing;
-        this.finishing = null;
-        done(this.segments.splice(0).join(' '));
-      }
+      this.finishing?.(this.segments.splice(0).join(' '));
     });
     this.rec = rec;
   }
@@ -113,19 +128,43 @@ export class VoskVoice implements VoiceEngine {
   private async openMic(): Promise<void> {
     if (this.ctx && this.stream?.active) return;
     this.closeMic();
+    const turn = this.micTurn;
     const stream = await navigator.mediaDevices.getUserMedia({
       audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
     });
-    let ctx: AudioContext;
-    let src: MediaStreamAudioSourceNode;
+    let ctx: AudioContext | null = null;
     try {
-      // A 16 kHz il browser converte da sé; se non può, si converte qui.
-      ctx = new AudioContext({ sampleRate: TARGET_RATE });
-      src = ctx.createMediaStreamSource(stream);
-    } catch {
-      ctx = new AudioContext();
-      src = ctx.createMediaStreamSource(stream);
+      this.checkMicTurn(turn);
+      let src: MediaStreamAudioSourceNode;
+      try {
+        // A 16 kHz il browser converte da sé; se non può, si converte qui.
+        ctx = new AudioContext({ sampleRate: TARGET_RATE });
+        src = ctx.createMediaStreamSource(stream);
+      } catch {
+        closeContext(ctx);
+        ctx = new AudioContext();
+        src = ctx.createMediaStreamSource(stream);
+      }
+      const capture = await this.connectCapture(ctx, src);
+      this.checkMicTurn(turn);
+      this.ctx = ctx;
+      this.stream = stream;
+      this.capture = capture;
+    } catch (e) {
+      // Niente resta aperto: né il microfono né l'AudioContext.
+      stopTracks(stream);
+      closeContext(ctx);
+      throw e;
     }
+  }
+
+  /** Il microfono è stato chiuso (o riaperto) mentre si apriva: chi lo stava aprendo rinuncia. */
+  private checkMicTurn(turn: number): void {
+    if (turn !== this.micTurn) throw new Error('microfono chiuso mentre si apriva');
+  }
+
+  /** Raccoglie l'audio di `src` e lo passa a Vosk. */
+  private async connectCapture(ctx: AudioContext, src: MediaStreamAudioSourceNode): Promise<AudioWorkletNode> {
     const url = URL.createObjectURL(new Blob([CAPTURE_WORKLET], { type: 'text/javascript' }));
     try {
       await ctx.audioWorklet.addModule(url);
@@ -145,15 +184,16 @@ export class VoskVoice implements VoiceEngine {
       this.samples += chunk.length;
       this.rec.acceptWaveformFloat(chunk, TARGET_RATE);
     };
-    this.ctx = ctx;
-    this.stream = stream;
-    this.capture = capture;
+    return capture;
   }
 
   async start(onPartial: (text: string) => void): Promise<void> {
     await this.prepare();
+    if (this.released) throw new Error('dettatura chiusa');
     await this.openMic();
+    const turn = this.micTurn;
     await this.ctx!.resume();
+    this.checkMicTurn(turn);
     this.onPartial = onPartial;
     this.segments = [];
     this.samples = 0;
@@ -161,7 +201,7 @@ export class VoskVoice implements VoiceEngine {
   }
 
   async stop(): Promise<VoiceResult> {
-    if (!this.listening || !this.rec) return { text: '', audioMs: 0, ms: 0 };
+    if (!this.listening) return { text: '', audioMs: 0, ms: 0 };
     // Ancora un attimo di ascolto, poi l'ultimo pezzo raccolto: le ultime sillabe non si perdono.
     await new Promise((r) => setTimeout(r, 150));
     this.capture?.port.postMessage('flush');
@@ -169,33 +209,57 @@ export class VoskVoice implements VoiceEngine {
     this.listening = false;
     const audioMs = durationMs(this.samples);
     const t0 = performance.now();
-    const rec = this.rec;
-    const text = await new Promise<string>((res) => {
-      this.finishing = res;
-      rec.retrieveFinalResult();
-    });
+    // Il worker risponde in ordine: se una frase precedente è ancora in attesa, tocca prima a lei.
+    const text = await (this.lastResult = this.lastResult.then(() => this.finalResult()));
+    if (text instanceof Error) throw text;
     return { text, audioMs, ms: performance.now() - t0 };
   }
 
+  /** La frase finita, o l'errore: finisce sempre, anche se il worker non risponde. */
+  private finalResult(): Promise<string | Error> {
+    return new Promise((resolve) => {
+      const rec = this.rec;
+      // Il modello è stato chiuso nel frattempo.
+      if (!rec) return resolve(new Error('riconoscimento interrotto, riprova'));
+      const stopTimeout = startActiveTimeout(this.resultTimeoutMs, () => {
+        // Il worker non risponde: si ferma, la prossima pressione ne prepara uno nuovo.
+        diagLog.add('error', `Dettatura: nessuna risposta in ${this.resultTimeoutMs / 1000} s, modello chiuso`);
+        this.finishing?.(new Error('il riconoscimento non risponde, riprova'));
+        this.closeModel(0);
+      });
+      this.finishing = (result) => {
+        stopTimeout();
+        this.finishing = null;
+        resolve(result);
+      };
+      rec.retrieveFinalResult();
+    });
+  }
+
   closeMic(): void {
+    this.micTurn++;
     this.listening = false;
-    this.stream?.getTracks().forEach((t) => t.stop());
-    void this.ctx?.close();
+    stopTracks(this.stream);
+    closeContext(this.ctx);
     this.stream = null;
     this.ctx = null;
     this.capture = null;
+  }
+
+  /** Ferma il worker di Vosk: è lì che sta il modello (circa 530 MB). */
+  private closeModel(graceMs = STOP_GRACE_MS): void {
+    this.rec = null;
+    if (this.model) stopVoskModel(this.model, graceMs);
+    this.model = null;
+    this.ready = null;
   }
 
   release(): void {
     this.released = true;
     this.closeMic();
     this.onPartial = null;
-    this.finishing = null;
-    this.rec = null;
-    // Ferma il worker di Vosk: è lì che sta il modello (circa 530 MB).
-    this.model?.terminate();
-    this.model = null;
-    this.ready = null;
+    this.finishing?.(new Error('dettatura chiusa'));
+    this.closeModel();
     diagLog.add('app', 'Dettatura chiusa: modello tolto dalla memoria (modo leggero)');
   }
 }

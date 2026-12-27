@@ -5,13 +5,21 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import { voskFolder } from '@/voice/vosk-archive';
-import { openVoskModel, openVoskModelSource, type ModelSourceDeps, type VoskModelLike } from '@/voice/vosk-source';
+import {
+  openVoskModel,
+  openVoskModelSource,
+  stopVoskModel,
+  type ModelSourceDeps,
+  type VoskModelLike,
+} from '@/voice/vosk-source';
 
 type Listener = (m: { result?: boolean; error?: string }) => void;
 
 class FakeModel implements VoskModelLike {
   listeners: Record<string, Listener[]> = {};
   terminate = vi.fn();
+  /** Il worker vero, privato nella libreria. */
+  worker = { terminate: vi.fn() };
   on(event: 'load' | 'error', l: Listener) {
     (this.listeners[event] ??= []).push(l);
   }
@@ -50,6 +58,25 @@ describe('apertura del modello', () => {
     const p = openVoskModel(m, 50);
     await expect(p).rejects.toThrow('JavaScript JIT');
     expect(m.terminate).toHaveBeenCalledTimes(1);
+    // Un worker bloccato non legge i messaggi: va fermato quello vero.
+    expect(m.worker.terminate).toHaveBeenCalledTimes(1);
+  });
+
+  it('chiusura normale: prima la richiesta, poi il worker viene comunque fermato', async () => {
+    const m = new FakeModel();
+    stopVoskModel(m, 50);
+    expect(m.terminate).toHaveBeenCalledTimes(1);
+    expect(m.worker.terminate).not.toHaveBeenCalled();
+    await new Promise((r) => setTimeout(r, 100));
+    expect(m.worker.terminate).toHaveBeenCalledTimes(1);
+  });
+
+  it('il modello della libreria vera ha il worker dove lo cerchiamo', async () => {
+    const { Model } = await import('vosk-browser');
+    const model = new Model('blob:inesistente', -1) as unknown as VoskModelLike & { worker: Worker };
+    const terminate = vi.spyOn(model.worker, 'terminate');
+    stopVoskModel(model, 0);
+    expect(terminate).toHaveBeenCalledTimes(1);
   });
 
   it('una risposta arrivata in tempo ferma il conto alla rovescia', async () => {

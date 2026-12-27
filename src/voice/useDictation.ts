@@ -46,7 +46,11 @@ export function useDictation(onText: (text: string) => void) {
     })();
   });
 
-  onUnmounted(() => engine?.closeMic());
+  onUnmounted(() => {
+    // Anche se la preparazione è ancora in corso: a pannello chiuso il microfono non si apre.
+    pressing = false;
+    engine?.closeMic();
+  });
 
   async function press(): Promise<void> {
     if (state.value !== 'idle' && state.value !== 'confirm') return;
