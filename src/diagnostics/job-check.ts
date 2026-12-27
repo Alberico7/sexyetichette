@@ -7,6 +7,7 @@
  */
 import { renderImage } from '@mbtech-nl/bitmap';
 import { DEVICES, compose550Job } from '@thermal-label/labelwriter-core';
+import { errorMessage } from '@/format';
 import type { HeadSpec, LabelGeometry } from '@/model/geometry';
 import type { LabelDocument } from '@/model/types';
 import { dotsToMm } from '@/model/units';
@@ -65,7 +66,7 @@ export function checkJob(job: PrintJob, geometry: LabelGeometry, head: HeadSpec,
     validateJob(job, head);
     rows.push({ state: 'ok', message: 'Lavoro coerente (dimensioni, copie, formato).' });
   } catch (err) {
-    rows.push({ state: 'fail', message: `Lavoro non valido: ${err instanceof Error ? err.message : String(err)}` });
+    rows.push({ state: 'fail', message: `Lavoro non valido: ${errorMessage(err)}` });
   }
 
   push(
@@ -129,7 +130,7 @@ export function checkJob(job: PrintJob, geometry: LabelGeometry, head: HeadSpec,
   } catch (err) {
     rows.push({
       state: 'fail',
-      message: `Codifica della libreria non riuscita: ${err instanceof Error ? err.message : String(err)}`,
+      message: `Codifica della libreria non riuscita: ${errorMessage(err)}`,
     });
   }
 

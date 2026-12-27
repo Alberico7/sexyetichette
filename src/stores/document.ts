@@ -1,6 +1,13 @@
 import { defineStore } from 'pinia';
 import { computed, ref, watch } from 'vue';
-import { areaFromDots, createBarcodeElement, createDocument, createTextElement, touch } from '@/model/document';
+import {
+  areaFromDots,
+  createBarcodeElement,
+  createDocument,
+  createTextElement,
+  plainCopy,
+  touch,
+} from '@/model/document';
 import { defaultDirection, documentGeometry } from '@/model/geometry';
 import type {
   BarcodeElement,
@@ -42,7 +49,7 @@ export const useDocumentStore = defineStore('document', () => {
 
   function setMedia(media: MediaFormat, direction?: ContentDirection): void {
     // Copia profonda di dati semplici (funziona anche con oggetti reattivi di Vue).
-    doc.value.media = JSON.parse(JSON.stringify(media)) as MediaFormat;
+    doc.value.media = plainCopy(media);
     doc.value.direction = direction ?? defaultDirection(media);
     touch(doc.value);
     saveSettings({ media: doc.value.media, direction: doc.value.direction });

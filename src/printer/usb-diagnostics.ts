@@ -7,6 +7,7 @@
  * releaseInterface, close e forget. Mai transferOut, controlTransferOut,
  * isochronousTransferOut o reset (verificato dai test).
  */
+import { describeError, hexCode } from '@/format';
 import { LW550_PRODUCT_ID, LW550_TURBO_PRODUCT_ID, LW550_VENDOR_ID } from './media';
 import type { EndpointInfo, UsbDeviceSummary } from './types';
 
@@ -87,17 +88,8 @@ const CLASS_NAMES: Record<number, string> = {
 
 export const PRINTER_CLASS = 0x07;
 
-const hex4 = (n: number) => `0x${n.toString(16).padStart(4, '0')}`;
-
 export function className(code: number): string {
-  return CLASS_NAMES[code] ?? `classe 0x${code.toString(16).padStart(2, '0')}`;
-}
-
-function describeError(err: unknown): string {
-  if (err instanceof Error || (typeof DOMException !== 'undefined' && err instanceof DOMException)) {
-    return `${err.name}: ${err.message}`;
-  }
-  return String(err);
+  return CLASS_NAMES[code] ?? `classe ${hexCode(code, 2)}`;
 }
 
 function errorName(err: unknown): string {
@@ -162,14 +154,12 @@ export function endpointText(e: EndpointInfo): string {
   return `${e.direction.toUpperCase()} ${e.number} ${e.type} ${e.packetSize} B`;
 }
 
-export const hex4Id = (n: number) => `0x${n.toString(16).padStart(4, '0')}`;
-
 export function describeDevice(device: USBDevice): DeviceInfo {
   const info: DeviceInfo = {
     productName: device.productName || '(nome non disponibile)',
     manufacturerName: device.manufacturerName || '(produttore non disponibile)',
-    vendorId: hex4(device.vendorId),
-    productId: hex4(device.productId),
+    vendorId: hexCode(device.vendorId),
+    productId: hexCode(device.productId),
     usbVersion: `${device.usbVersionMajor}.${device.usbVersionMinor}`,
     deviceVersion: deviceVersionOf(device),
     interfaces: interfacesOf(device).map(({ claimed: _c, ...i }) => i),
@@ -213,7 +203,7 @@ export async function checkBrowser(env: Environment): Promise<DiagnosticStep[]> 
       message:
         devices.length === 0
           ? 'Nessun dispositivo autorizzato finora per questo sito.'
-          : `${devices.length} dispositivo/i già autorizzato/i: ${devices.map((d) => d.productName || hex4(d.productId)).join(', ')}.`,
+          : `${devices.length} dispositivo/i già autorizzato/i: ${devices.map((d) => d.productName || hexCode(d.productId)).join(', ')}.`,
     });
   } catch (err) {
     steps.push({

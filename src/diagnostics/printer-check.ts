@@ -19,6 +19,7 @@ import {
   findMediaBySku,
   sameMediaSize,
 } from '@/printer/media';
+import { decimal, describeError, hexCode } from '@/format';
 import { buildJob } from '@/printer/print-flow';
 import type {
   Density,
@@ -29,10 +30,9 @@ import type {
   ProbeResult,
   RawStatusInfo,
 } from '@/printer/types';
-import { endpointText, hex4Id } from '@/printer/usb-diagnostics';
+import { endpointText } from '@/printer/usb-diagnostics';
 import type { PreparedLabel } from '@/render/export';
 import { checkJob } from './job-check';
-import { describeError } from './log';
 import { toHex } from './hex';
 
 export type CheckStepState = 'ok' | 'warn' | 'fail' | 'info' | 'skip';
@@ -91,13 +91,12 @@ const PRINT_STATUS: Record<number, string> = {
   5: 'lock tenuto da un altro host',
 };
 
-const mm = (dots: number) => `${dotsToMm(dots).toFixed(1).replace('.', ',')} mm`;
+const mm = (dots: number) => `${decimal(dotsToMm(dots), 1)} mm`;
 
 export function formatSize(media: MediaFormat): string {
-  const n = (v: number) => String(v).replace('.', ',');
   return media.lengthMm === undefined
-    ? `${n(media.widthMm)} mm continuo`
-    : `${n(media.widthMm)}×${n(media.lengthMm)} mm`;
+    ? `${decimal(media.widthMm)} mm continuo`
+    : `${decimal(media.widthMm)}×${decimal(media.lengthMm)} mm`;
 }
 
 export function geometryRows(prefix: string, g: LabelGeometry): DetailRow[] {
@@ -174,7 +173,7 @@ export async function runPrinterCheck(
     const turbo = dev.productId === LW550_TURBO_PRODUCT_ID;
     const details: DetailRow[] = [
       { label: 'Nome', value: `${dev.manufacturerName} – ${dev.productName}` },
-      { label: 'ID', value: `${hex4Id(dev.vendorId)}:${hex4Id(dev.productId)}` },
+      { label: 'ID', value: `${hexCode(dev.vendorId)}:${hexCode(dev.productId)}` },
       { label: 'USB / versione dispositivo', value: `${dev.usbVersion} / ${dev.deviceVersion}` },
     ];
     if (dev.serialTail) details.push({ label: 'Serie', value: dev.serialTail });
@@ -211,7 +210,7 @@ export async function runPrinterCheck(
         { label: 'Hardware', value: v.hardware || '–' },
         { label: 'Firmware', value: `${v.firmware} (${v.firmwareKind})` },
         { label: 'Data del firmware', value: v.firmwareDate || '–' },
-        { label: 'Codice prodotto interno', value: hex4Id(v.pid) },
+        { label: 'Codice prodotto interno', value: hexCode(v.pid) },
       );
       message = `Firmware ${v.firmware}, hardware ${v.hardware || '–'}`;
       if (v.firmwareKind === 'bootloader') {
@@ -222,7 +221,7 @@ export async function runPrinterCheck(
         state = 'warn';
         details.push({
           label: 'Attenzione',
-          value: `codice interno ${hex4Id(v.pid)} diverso dal codice USB ${hex4Id(dev.productId)}`,
+          value: `codice interno ${hexCode(v.pid)} diverso dal codice USB ${hexCode(dev.productId)}`,
         });
       }
     } else {

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /** Elenco delle etichette stampate di recente: apri, ristampa, togli. */
 import { ref } from 'vue';
+import { plainCopy } from '@/model/document';
 import type { LabelDocument } from '@/model/types';
 import { formatWhen, recentSummary, type RecentLabel } from '@/storage/label-store';
 import { useRecentStore } from '@/stores/recent';
@@ -11,7 +12,7 @@ const recent = useRecentStore();
 const confirmClear = ref(false);
 
 /** Copia del documento: l'elenco non cambia se poi modifichi l'etichetta aperta. */
-const copyOf = (r: RecentLabel) => JSON.parse(JSON.stringify(r.doc)) as LabelDocument;
+const copyOf = (r: RecentLabel) => plainCopy(r.doc);
 
 function clearAll(): void {
   recent.clear();

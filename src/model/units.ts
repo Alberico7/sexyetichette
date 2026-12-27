@@ -19,7 +19,3 @@ export function dotsToMm(dots: number, dpi = PRINT_DPI): number {
 export function ptToMm(pt: number): number {
   return (pt * MM_PER_INCH) / 72;
 }
-
-export function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value));
-}

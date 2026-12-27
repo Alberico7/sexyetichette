@@ -6,6 +6,7 @@
  * Vedi docs/2026-11-06-stampa-rapida.md.
  */
 import { computed, ref } from 'vue';
+import { plainCopy } from '@/model/document';
 import type { LabelDocument } from '@/model/types';
 import { sameMediaSize } from '@/printer/media';
 import { clampCopies } from '@/printer/print-flow';
@@ -42,11 +43,23 @@ export function usePrintWarnings() {
   return { mismatch, overflow, barcodeError };
 }
 
+/** Stampa e, se riesce, mette l'etichetta fra le recenti con il bitmap appena stampato. */
+export function usePrintAndRemember() {
+  const printer = usePrinterStore();
+  const recent = useRecentStore();
+  return async (doc: LabelDocument, prepare: () => Promise<PreparedLabel>, copies?: number): Promise<boolean> => {
+    let printed: PreparedLabel | null = null;
+    const ok = await printer.print(doc, async () => (printed = await prepare()), copies);
+    if (ok) recent.add(doc, printed);
+    return ok;
+  };
+}
+
 export function useQuickPrint() {
   const store = useDocumentStore();
   const printer = usePrinterStore();
   const preview = usePreviewStore();
-  const recent = useRecentStore();
+  const printAndRemember = usePrintAndRemember();
   const { mismatch, overflow, barcodeError } = usePrintWarnings();
   const printing = computed(() => busy.value || printer.state === 'printing');
 
@@ -63,7 +76,7 @@ export function useQuickPrint() {
       ) {
         return 'preview';
       }
-      const snapshot = JSON.parse(JSON.stringify(store.doc)) as LabelDocument;
+      const snapshot = plainCopy(store.doc);
       let prepared: PreparedLabel;
       try {
         prepared = await preview.ensure();
@@ -72,10 +85,8 @@ export function useQuickPrint() {
       }
       if (countBlack(prepared.wireBitmap) === 0) return 'preview';
       // Copie passate direttamente: le copie del pannello di stampa non cambiano.
-      const ok = await printer.print(snapshot, async () => prepared, clampCopies(copies));
-      if (!ok) return 'failed';
-      recent.add(snapshot, prepared);
-      return 'printed';
+      const ok = await printAndRemember(snapshot, async () => prepared, clampCopies(copies));
+      return ok ? 'printed' : 'failed';
     } finally {
       busy.value = false;
     }

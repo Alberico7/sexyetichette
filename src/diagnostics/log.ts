@@ -7,6 +7,8 @@
  * finisce solo nel testo che l'utente sceglie di copiare o condividere.
  */
 
+import { describeError } from '@/format';
+
 export const LOG_CAPACITY = 300;
 
 export type LogKind = 'app' | 'usb' | 'tx' | 'rx' | 'error' | 'warn';
@@ -80,15 +82,6 @@ export function formatTime(t: number): string {
   const d = new Date(t);
   const p = (n: number, w = 2) => String(n).padStart(w, '0');
   return `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}.${p(d.getMilliseconds(), 3)}`;
-}
-
-/** Descrizione di un errore qualsiasi, con nome e messaggio originali. */
-export function describeError(err: unknown): string {
-  if (typeof err === 'object' && err !== null && 'message' in err) {
-    const name = 'name' in err ? String((err as { name: unknown }).name) : 'Error';
-    return `${name}: ${String(err.message)}`;
-  }
-  return String(err);
 }
 
 /** Il registro dell'app. */

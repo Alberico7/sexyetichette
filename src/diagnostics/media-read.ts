@@ -6,9 +6,9 @@
  * osservati sul trasporto USB.
  */
 import type { SkuInfo } from '@thermal-label/labelwriter-core';
+import { decimal, describeError, hexCode } from '@/format';
 import { findMediaBySku, mediaFromSku } from '@/printer/media';
 import type { DetectedMedia, MediaReadReason, MediaReadResult } from '@/printer/types';
-import { describeError } from './log';
 import { toHex } from './hex';
 
 export const SKU_BYTES = 63;
@@ -82,11 +82,7 @@ export function classifyMediaRead(input: ClassifyInput): MediaReadResult {
   if (bytes.length < SKU_BYTES) return failure('short', `Ricevuti ${bytes.length} byte su ${SKU_BYTES}.`, bytes);
   const magic = u16le(bytes, 0);
   if (magic !== SKU_MAGIC) {
-    return failure(
-      'bad-magic',
-      `Codice iniziale 0x${magic.toString(16).padStart(4, '0')} invece di 0x${SKU_MAGIC.toString(16)}.`,
-      bytes,
-    );
+    return failure('bad-magic', `Codice iniziale ${hexCode(magic)} invece di ${hexCode(SKU_MAGIC)}.`, bytes);
   }
   return failure('invalid', 'Dati del tag non interpretabili.', bytes);
 }
@@ -106,7 +102,7 @@ export async function readWithRetry(
   return { ...result, attempts };
 }
 
-const mm = (n: number | undefined) => (n === undefined ? '–' : `${String(n).replace('.', ',')} mm`);
+const mm = (n: number | undefined) => (n === undefined ? '–' : `${decimal(n)} mm`);
 
 /** Tutti i campi del tag NFC, in italiano. */
 export function skuFields(sku: SkuLike): { label: string; value: string }[] {

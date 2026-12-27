@@ -1,12 +1,11 @@
 /**
  * Flusso di stampa, indipendente dall'interfaccia:
- * controllo dello stato → rendering a 300 dpi → bitmap a 1 bit → invio.
+ * controllo dello stato → preparazione del bitmap (passata da chi chiama) → invio.
  */
 import type { LabelDocument } from '@/model/types';
 import type { PreparedLabel } from '@/render/export';
 import { printHistory, type PrintRecord } from '@/diagnostics/print-history';
 import { AppErrorException, unwrapError } from './errors';
-import { LW550_HEAD } from './media';
 import type { Density, PrintControl, PrintJob, PrintOutcome, PrinterPort, UsbPrintCounts } from './types';
 
 export const MAX_COPIES = 99;
@@ -35,9 +34,7 @@ export async function runPrint(
   port: PrinterPort,
   doc: LabelDocument,
   settings: PrintSettings,
-  // Import dinamico: il rendering richiede il DOM, il flusso no (testabile in Node).
-  prepare: (doc: LabelDocument) => Promise<PreparedLabel> = async (d) =>
-    (await import('@/render/export')).prepareLabel(d, LW550_HEAD),
+  prepare: (doc: LabelDocument) => Promise<PreparedLabel>,
   control?: PrintControl,
 ): Promise<PrintJob & { outcome: PrintOutcome }> {
   await precheck(port);

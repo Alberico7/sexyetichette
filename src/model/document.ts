@@ -3,7 +3,6 @@ import {
   DOCUMENT_FORMAT,
   DOCUMENT_VERSION,
   type LabelDocument,
-  type LabelElement,
   type MediaFormat,
   type BarcodeElement,
   type TextElement,
@@ -99,8 +98,9 @@ export function createBarcodeElement(area: AreaMm, value = ''): BarcodeElement {
   };
 }
 
-export function cloneElement<T extends LabelElement>(el: T): T {
-  return structuredClone(el);
+/** Copia indipendente di un'etichetta o di una sua parte. `structuredClone` non accetta gli oggetti reattivi di Vue. */
+export function plainCopy<T extends LabelDocument | MediaFormat>(value: T): T {
+  return JSON.parse(JSON.stringify(value)) as T;
 }
 
 export function touch(doc: LabelDocument): void {

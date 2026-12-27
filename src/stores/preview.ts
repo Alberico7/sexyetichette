@@ -6,11 +6,11 @@
  */
 import { defineStore } from 'pinia';
 import { computed, ref, shallowRef, watch } from 'vue';
-import type { LabelDocument } from '@/model/types';
+import { errorMessage } from '@/format';
+import { plainCopy } from '@/model/document';
 import { LW550_HEAD } from '@/printer/media';
-import { bitmapToRgba, countBlack, toWireBitmap } from '@/printer/raster';
-import type { PreparedLabel } from '@/render/export';
-import { renderPrintableRgba } from '@/render/export';
+import { countBlack } from '@/printer/raster';
+import { prepareLabel, type PreparedLabel } from '@/render/export';
 import { useDocumentStore } from './document';
 
 export const PREVIEW_DELAY_MS = 300;
@@ -21,15 +21,6 @@ function nextFrame(): Promise<void> {
     if (typeof requestAnimationFrame === 'undefined') setTimeout(resolve, 0);
     else requestAnimationFrame(() => resolve());
   });
-}
-
-/** Preparazione a passi: rendering, soglia e rotazione, conversione. */
-export async function prepareInSteps(doc: LabelDocument): Promise<PreparedLabel> {
-  const { image, geometry } = await renderPrintableRgba(doc, LW550_HEAD);
-  await nextFrame();
-  const wireBitmap = toWireBitmap(image, { rotate: geometry.wireRotation });
-  await nextFrame();
-  return { geometry, wireBitmap, wireImage: bitmapToRgba(wireBitmap) };
 }
 
 export const usePreviewStore = defineStore('preview', () => {
@@ -67,8 +58,8 @@ export const usePreviewStore = defineStore('preview', () => {
     const v = version.value;
     if (running && running.version === v) return running.promise;
     // Copia: se il documento cambia durante il calcolo, il risultato resta coerente.
-    const snapshot = JSON.parse(JSON.stringify(documents.doc)) as LabelDocument;
-    const promise = prepareInSteps(snapshot).then(
+    const snapshot = plainCopy(documents.doc);
+    const promise = prepareLabel(snapshot, LW550_HEAD, nextFrame).then(
       (result) => {
         if (v >= preparedVersion.value) {
           prepared.value = result;
@@ -80,7 +71,7 @@ export const usePreviewStore = defineStore('preview', () => {
         return result;
       },
       (err: unknown) => {
-        error.value = err instanceof Error ? err.message : String(err);
+        error.value = errorMessage(err);
         if (running?.version === v) running = null;
         throw err;
       },

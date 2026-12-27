@@ -2,28 +2,9 @@
  * Audio per la dettatura: Vosk vuole
  * campioni mono a 16 kHz. Vedi docs/2026-11-10-dettatura.md.
  */
+import { decimal } from '@/format';
+
 export const TARGET_RATE = 16000;
-
-/** Unisce i pezzi registrati in un solo array. */
-export function concat(chunks: readonly Float32Array[]): Float32Array {
-  const out = new Float32Array(chunks.reduce((n, c) => n + c.length, 0));
-  let at = 0;
-  for (const c of chunks) {
-    out.set(c, at);
-    at += c.length;
-  }
-  return out;
-}
-
-/** Media dei canali: da stereo (o più) a mono. */
-export function toMono(channels: readonly Float32Array[]): Float32Array {
-  const first = channels[0];
-  if (!first) return new Float32Array(0);
-  if (channels.length === 1) return first.slice();
-  const out = new Float32Array(first.length);
-  for (const ch of channels) for (let i = 0; i < out.length; i++) out[i]! += (ch[i] ?? 0) / channels.length;
-  return out;
-}
 
 /**
  * Cambia la frequenza di campionamento. Scendendo (es. 48 → 16 kHz) ogni campione
@@ -60,17 +41,7 @@ export function durationMs(samples: number, rate = TARGET_RATE): number {
   return (samples / rate) * 1000;
 }
 
-/** Tempo di riconoscimento diviso durata della frase: sotto 1 è più veloce del parlato. */
-export function realTimeFactor(processingMs: number, audioMs: number): number {
-  return audioMs > 0 ? processingMs / audioMs : NaN;
-}
-
-/** «1,23 s» con la virgola, come nel resto dell'app. */
-export function seconds(ms: number): string {
-  return `${(ms / 1000).toFixed(2).replace('.', ',')} s`;
-}
-
 /** «12,3 MB». */
 export function megabytes(bytes: number): string {
-  return `${(bytes / 1e6).toFixed(1).replace('.', ',')} MB`;
+  return `${decimal(bytes / 1e6, 1)} MB`;
 }

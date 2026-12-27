@@ -2,6 +2,7 @@ import { defineStore } from 'pinia';
 import { computed, ref, shallowRef, watch } from 'vue';
 import type { LabelDocument } from '@/model/types';
 import { diagLog } from '@/diagnostics/log';
+import { hexCode } from '@/format';
 import { createPrinterPort } from '@/printer';
 import { appError, unwrapError, type AppError } from '@/printer/errors';
 import { runJob, runPrint } from '@/printer/print-flow';
@@ -58,6 +59,10 @@ export const usePrinterStore = defineStore('printer', () => {
   const lastPrintAt = ref<number | null>(null);
   /** Stampa in corso da più copie: etichette inviate sul totale. */
   const progress = ref<{ sent: number; total: number } | null>(null);
+  /** Stampa da più copie in corso: il pulsante di stampa diventa «Ferma». */
+  const multiProgress = computed(() =>
+    state.value === 'printing' && progress.value && progress.value.total > 1 ? progress.value : null,
+  );
   /** «Ferma» toccato: la stampa in corso non manda altre etichette. */
   const stopRequested = ref(false);
   /** Esito dell'ultima stampa riuscita (anche se fermata). */
@@ -91,7 +96,7 @@ export const usePrinterStore = defineStore('printer', () => {
   function attach(p: PrinterPort, printerInfo: PrinterInfo): void {
     diagLog.add(
       'app',
-      `Collegata: ${printerInfo.model} (${printerInfo.key}), ID 0x${printerInfo.vendorId.toString(16)}:0x${printerInfo.productId.toString(16)}`,
+      `Collegata: ${printerInfo.model} (${printerInfo.key}), ID ${hexCode(printerInfo.vendorId, 0)}:${hexCode(printerInfo.productId, 0)}`,
     );
     info.value = printerInfo;
     state.value = 'connected';
@@ -202,7 +207,7 @@ export const usePrinterStore = defineStore('printer', () => {
    */
   async function print(
     doc: LabelDocument,
-    prepare?: (doc: LabelDocument) => Promise<PreparedLabel>,
+    prepare: (doc: LabelDocument) => Promise<PreparedLabel>,
     copiesOverride?: number,
   ): Promise<boolean> {
     const n = copiesOverride ?? copies.value;
@@ -222,7 +227,7 @@ export const usePrinterStore = defineStore('printer', () => {
 
   /** «Ferma»: dopo l'etichetta in corso non ne parte un'altra; il lavoro si chiude normalmente. */
   function requestStop(): void {
-    if (state.value === 'printing' && progress.value && progress.value.total > 1) {
+    if (multiProgress.value) {
       stopRequested.value = true;
       diagLog.add('app', 'Ferma toccato: nessuna altra etichetta');
     }
@@ -285,7 +290,7 @@ export const usePrinterStore = defineStore('printer', () => {
     copies,
     density,
     lastPrintAt,
-    progress,
+    multiProgress,
     stopRequested,
     lastOutcome,
     requestStop,

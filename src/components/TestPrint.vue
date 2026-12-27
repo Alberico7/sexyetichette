@@ -7,6 +7,7 @@ import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { diagLog } from '@/diagnostics/log';
 import { DENSITY_NAMES, formatSize } from '@/diagnostics/printer-check';
 import { computeGeometry } from '@/model/geometry';
+import { errorMessage } from '@/format';
 import { LW550_HEAD } from '@/printer/media';
 import type { PrintJob } from '@/printer/types';
 import { useDiagnosticsStore } from '@/stores/diagnostics';
@@ -132,7 +133,7 @@ async function print(): Promise<void> {
     diagnostics.testPrint = result;
     ticks.left = ticks.right = ticks.top = ticks.bottom = '';
   } catch (err) {
-    diagnostics.testPrint = { printedAt: new Date(), error: err instanceof Error ? err.message : String(err) };
+    diagnostics.testPrint = { printedAt: new Date(), error: errorMessage(err) };
   } finally {
     busy.value = false;
   }

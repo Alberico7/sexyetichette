@@ -62,8 +62,18 @@ export interface PreparedLabel {
   wireImage: RgbaImage;
 }
 
-export async function prepareLabel(doc: LabelDocument, head: HeadSpec): Promise<PreparedLabel> {
+/**
+ * Prepara l'etichetta in tre passi: rendering, soglia e rotazione, conversione.
+ * `pause` cede il controllo fra un passo e l'altro, così l'interfaccia non si blocca.
+ */
+export async function prepareLabel(
+  doc: LabelDocument,
+  head: HeadSpec,
+  pause: () => Promise<void> = async () => {},
+): Promise<PreparedLabel> {
   const { image, geometry } = await renderPrintableRgba(doc, head);
+  await pause();
   const wireBitmap = toWireBitmap(image, { rotate: geometry.wireRotation });
+  await pause();
   return { geometry, wireBitmap, wireImage: bitmapToRgba(wireBitmap) };
 }

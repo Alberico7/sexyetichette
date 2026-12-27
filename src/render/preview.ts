@@ -11,6 +11,25 @@ export function wireToReading(bitmap: LabelBitmap, wireRotation: 0 | 90): LabelB
   return wireRotation === 90 ? rotateBitmap(bitmap, 270) : bitmap;
 }
 
+/**
+ * Pixel in bianco e nero del bitmap della testina, nel verso di lettura e senza copie intermedie.
+ * Rotazione di 90° (vedi rotateBitmap): punto testina (x, y) ↔ lettura (y, larghezza − 1 − x).
+ */
+export function readingImage(wireBitmap: LabelBitmap, wireRotation: 0 | 90): ImageData {
+  const rotated = wireRotation === 90;
+  const rw = rotated ? wireBitmap.heightPx : wireBitmap.widthPx;
+  const rh = rotated ? wireBitmap.widthPx : wireBitmap.heightPx;
+  const img = new ImageData(rw, rh);
+  const px = new Uint32Array(img.data.buffer);
+  px.fill(0xffffffff); // bianco opaco
+  const black = 0xff000000; // nero opaco (byte in ordine little-endian: R, G, B, A)
+  forEachBlack(wireBitmap, (x, y) => {
+    if (rotated) px[(rh - 1 - x) * rw + y] = black;
+    else px[y * rw + x] = black;
+  });
+  return img;
+}
+
 export function paintPreview(canvas: HTMLCanvasElement, wireBitmap: LabelBitmap, geometry: LabelGeometry): void {
   const { label, printable, deadZones, safetyZones } = geometry;
   canvas.width = label.width;
@@ -21,20 +40,7 @@ export function paintPreview(canvas: HTMLCanvasElement, wireBitmap: LabelBitmap,
   ctx.fillStyle = '#fff';
   ctx.fillRect(0, 0, label.width, label.height);
 
-  // Il bitmap della testina viene riportato nel verso di lettura senza copie intermedie.
-  // Rotazione di 90° (vedi rotateBitmap): punto testina (x, y) ↔ lettura (y, larghezza − 1 − x).
-  const rotated = geometry.wireRotation === 90;
-  const rw = rotated ? wireBitmap.heightPx : wireBitmap.widthPx;
-  const rh = rotated ? wireBitmap.widthPx : wireBitmap.heightPx;
-  const img = ctx.createImageData(rw, rh);
-  const px = new Uint32Array(img.data.buffer);
-  px.fill(0xffffffff); // bianco opaco
-  const black = 0xff000000; // nero opaco (byte in ordine little-endian: R, G, B, A)
-  forEachBlack(wireBitmap, (x, y) => {
-    if (rotated) px[(rh - 1 - x) * rw + y] = black;
-    else px[y * rw + x] = black;
-  });
-  ctx.putImageData(img, printable.x, printable.y);
+  ctx.putImageData(readingImage(wireBitmap, geometry.wireRotation), printable.x, printable.y);
 
   // Margine di sicurezza: velatura leggera, senza tratteggio (lì si può stampare).
   ctx.fillStyle = 'rgba(200, 60, 60, 0.1)';

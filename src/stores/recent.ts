@@ -1,7 +1,7 @@
 /** Etichette stampate di recente, ricordate su questo dispositivo. */
 import { defineStore } from 'pinia';
 import { shallowRef } from 'vue';
-import { newId } from '@/model/document';
+import { newId, plainCopy } from '@/model/document';
 import type { LabelDocument } from '@/model/types';
 import type { PreparedLabel } from '@/render/export';
 import { thumbnailDataUrl } from '@/render/thumbnail';
@@ -28,7 +28,7 @@ export const useRecentStore = defineStore('recent', () => {
       id: newId(),
       printedAt: new Date().toISOString(),
       thumbnail,
-      doc: JSON.parse(JSON.stringify(doc)) as LabelDocument,
+      doc: plainCopy(doc),
     };
     persist(addRecent(items.value, entry));
   }

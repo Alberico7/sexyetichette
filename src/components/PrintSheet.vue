@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
-import { usePrintWarnings } from '@/composables/quick-print';
+import { usePrintAndRemember, usePrintWarnings } from '@/composables/quick-print';
 import { MAX_COPIES, clampCopies } from '@/printer/print-flow';
 import type { Density } from '@/printer/types';
 import UiIcon from '@/components/UiIcon.vue';
@@ -8,10 +8,9 @@ import { paintPreview } from '@/render/preview';
 import { useDocumentStore } from '@/stores/document';
 import { usePreviewStore } from '@/stores/preview';
 import { usePrinterStore } from '@/stores/printer';
-import { useRecentStore } from '@/stores/recent';
-import type { LabelDocument } from '@/model/types';
-import type { PreparedLabel } from '@/render/export';
+import { plainCopy } from '@/model/document';
 import { dotsToMm } from '@/model/units';
+import { decimal } from '@/format';
 
 const props = defineProps<{ active: boolean }>();
 const emit = defineEmits<{ printed: [copies: number] }>();
@@ -19,7 +18,7 @@ const emit = defineEmits<{ printed: [copies: number] }>();
 const store = useDocumentStore();
 const printer = usePrinterStore();
 const preview = usePreviewStore();
-const recent = useRecentStore();
+const printAndRemember = usePrintAndRemember();
 const canvas = ref<HTMLCanvasElement | null>(null);
 const actualSize = ref(false);
 
@@ -58,7 +57,7 @@ const isEmpty = computed(() => preview.ready && preview.inkDots === 0);
 const { mismatch, overflow, barcodeError } = usePrintWarnings();
 const sizeText = computed(() => {
   const g = store.geometry;
-  const mm = (d: number) => dotsToMm(d).toFixed(1).replace('.', ',');
+  const mm = (d: number) => decimal(dotsToMm(d), 1);
   return `${mm(g.label.width)} × ${mm(g.label.height)} mm · area stampabile ${g.printable.width} × ${g.printable.height} punti`;
 });
 
@@ -71,24 +70,15 @@ const canPrint = computed(
     !barcodeError.value,
 );
 
-/** Stampa da più copie in corso: il pulsante diventa «Ferma». */
-const multiProgress = computed(() =>
-  printer.state === 'printing' && printer.progress && printer.progress.total > 1 ? printer.progress : null,
-);
-
 function step(delta: number): void {
   printer.copies = clampCopies(printer.copies + delta);
 }
 
 async function doPrint(): Promise<void> {
   // Stampa esattamente il bitmap dell'anteprima (ricalcolato solo se il documento è cambiato).
-  let printed: PreparedLabel | null = null;
-  const snapshot = JSON.parse(JSON.stringify(store.doc)) as LabelDocument;
   const copies = printer.copies;
-  const ok = await printer.print(snapshot, async () => (printed = await preview.ensure()));
-  if (!ok) return;
-  recent.add(snapshot, printed);
-  emit('printed', copies);
+  const ok = await printAndRemember(plainCopy(store.doc), () => preview.ensure());
+  if (ok) emit('printed', copies);
 }
 </script>
 
@@ -164,14 +154,16 @@ async function doPrint(): Promise<void> {
 
       <div class="print-bar">
         <button
-          v-if="multiProgress"
+          v-if="printer.multiProgress"
           type="button"
           class="stop print"
           data-testid="print-stop"
           :disabled="printer.stopRequested"
           @click="printer.requestStop()"
         >
-          {{ printer.stopRequested ? 'Fermo…' : `Ferma · ${multiProgress.sent} di ${multiProgress.total}` }}
+          {{
+            printer.stopRequested ? 'Fermo…' : `Ferma · ${printer.multiProgress.sent} di ${printer.multiProgress.total}`
+          }}
         </button>
         <button
           v-else

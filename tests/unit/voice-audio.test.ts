@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TARGET_RATE, concat, durationMs, megabytes, realTimeFactor, resample, seconds, toMono } from '@/voice/audio';
+import { TARGET_RATE, durationMs, megabytes, resample } from '@/voice/audio';
 
 /** Sinusoide di `freq` Hz, `ms` millisecondi a `rate` Hz. */
 function sine(freq: number, rate: number, ms: number): Float32Array {
@@ -46,15 +46,7 @@ describe('audio della prova dettatura (docs/2026-11-10-prova-dettatura.md)', () 
     expect(peak).toBeLessThan(0.5);
   });
 
-  it('mono, unione dei pezzi e calcolo dei tempi', () => {
-    const l = new Float32Array([1, 0, -1]);
-    const r = new Float32Array([0, 0, 1]);
-    expect(Array.from(toMono([l, r]))).toEqual([0.5, 0, 0]);
-    expect(Array.from(concat([l, r]))).toEqual([1, 0, -1, 0, 0, 1]);
-    expect(toMono([]).length).toBe(0);
-    expect(realTimeFactor(500, 2000)).toBe(0.25);
-    expect(realTimeFactor(500, 0)).toBeNaN();
-    expect(seconds(1234)).toBe('1,23 s');
+  it('dimensione in megabyte', () => {
     expect(megabytes(77_100_000)).toBe('77,1 MB');
   });
 });

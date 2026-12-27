@@ -9,6 +9,7 @@ import {
   type LabelWriterMedia,
   type SkuInfo,
 } from '@thermal-label/labelwriter-core';
+import { decimal } from '@/format';
 import type { HeadSpec } from '@/model/geometry';
 import type { MediaFormat } from '@/model/types';
 import { mmToDots } from '@/model/units';
@@ -61,7 +62,7 @@ const ITALIAN_NAMES: Record<string, string> = {
 };
 
 function formatMm(n: number): string {
-  return Number.isInteger(n) ? String(n) : n.toFixed(1).replace('.', ',');
+  return Number.isInteger(n) ? String(n) : decimal(n, 1);
 }
 
 function toMediaFormat(m: LabelWriterMedia): MediaFormat {

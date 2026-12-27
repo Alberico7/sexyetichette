@@ -14,6 +14,7 @@
  * «Ferma»: smette di spedire etichette e chiude il lavoro nel modo normale.
  * Vedi docs/2026-11-06-copie-multiple-550.md.
  */
+import { errorMessage } from '@/format';
 import { build550Recovery, build550StatusRequest, STATUS_BYTE_COUNT_550 } from '@thermal-label/labelwriter-core';
 
 /** Come stampare 2 o più copie. `'one-by-one'`: N lavori da 1 copia (riserva provata su carta). */
@@ -145,6 +146,6 @@ export async function write550CopiesDymoOrder(
       // Trasporto chiuso: non si può fare altro.
     }
     if (err instanceof CopiesError) throw err;
-    throw new CopiesError(err instanceof Error ? err.message : String(err), sent, total, err);
+    throw new CopiesError(errorMessage(err), sent, total, err);
   }
 }

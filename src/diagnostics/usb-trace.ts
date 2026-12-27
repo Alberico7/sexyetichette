@@ -8,8 +8,9 @@
  *
  * Non cambia i dati né l'ordine delle operazioni.
  */
+import { describeError, hexCode } from '@/format';
 import { toHex } from './hex';
-import { describeError, type DiagnosticLog } from './log';
+import type { DiagnosticLog } from './log';
 
 export { toHex };
 
@@ -41,7 +42,7 @@ const COMMANDS: Record<number, string> = {
 /** Nome del primo comando contenuto in una scrittura. */
 export function describeCommand(bytes: Uint8Array): string {
   if (bytes.length >= 2 && bytes[0] === ESC) {
-    const name = COMMANDS[bytes[1]!] ?? `ESC 0x${bytes[1]!.toString(16).padStart(2, '0')}`;
+    const name = COMMANDS[bytes[1]!] ?? `ESC ${hexCode(bytes[1]!, 2)}`;
     if (bytes[1] === 0x41 && bytes.length >= 3) {
       const lock = bytes[2];
       const what = lock === 1 ? 'richiesta lock' : lock === 2 ? 'tra un’etichetta e l’altra' : 'senza lock';

@@ -4,13 +4,14 @@
  * Vedi docs/2026-12-12-modo-leggero.md.
  */
 import { computed } from 'vue';
+import { decimal } from '@/format';
 import type { LightChoice } from '@/settings';
 import { LIGHT_LABELS, LIGHT_MEMORY_GB, declaredMemoryGb, lightChoice, lightMode, setLightChoice } from '@/light-mode';
 
 const CHOICES = Object.keys(LIGHT_LABELS) as LightChoice[];
 
 const memory = declaredMemoryGb();
-const gb = (n: number) => `${String(n).replace('.', ',')} GB`;
+const gb = (n: number) => `${decimal(n)} GB`;
 
 const status = computed(() => {
   const state = lightMode.value ? 'Acceso' : 'Spento';

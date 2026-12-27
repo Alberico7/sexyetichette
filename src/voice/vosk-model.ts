@@ -8,7 +8,9 @@
  * Vedi docs/2026-11-10-prova-dettatura.md e docs/2026-11-10-dettatura.md.
  */
 import { gzip, unzip } from 'fflate';
+import { decimal } from '@/format';
 import { startActiveTimeout } from './active-timeout';
+import { megabytes } from './audio';
 import { VOICE_MODEL_KEY, openVoiceCache } from './model-cache';
 import { createTar, entriesFromFiles, sha256Hex } from './tar';
 
@@ -18,13 +20,6 @@ export const VOSK_ZIP_URL =
 /** Impronta dello zip ufficiale (alphacephei.com), verificata il 2026-11-10. */
 export const VOSK_ZIP_SHA256 = '9ec65e75861d1c6c2e457cccd932705340dcdf233f5b239f00733b4de0bf3267';
 export const VOSK_ZIP_BYTES = 49_665_141;
-
-export interface VoskModelFile {
-  /** Indirizzo (blob:) da passare a vosk-browser. */
-  url: string;
-  /** Byte scaricati da Internet (0 se il modello era già nel browser). */
-  downloadedBytes: number;
-}
 
 type Progress = (text: string, fraction?: number) => void;
 
@@ -66,10 +61,7 @@ async function receive(onProgress: Progress, request: AbortController, stallMs: 
     if (loaded + value.length > out.length) throw new Error('il file è più grande del previsto');
     out.set(value, loaded);
     loaded += value.length;
-    onProgress(
-      `Scaricamento: ${(loaded / 1e6).toFixed(1).replace('.', ',')} di ${(total / 1e6).toFixed(1).replace('.', ',')} MB`,
-      loaded / total,
-    );
+    onProgress(`Scaricamento: ${decimal(loaded / 1e6, 1)} di ${megabytes(total)}`, loaded / total);
   }
   return out.subarray(0, loaded);
 }
@@ -122,10 +114,4 @@ export async function ensureVoskModel(
     // spazio esaurito o cache non disponibile: si va avanti senza conservarlo
   }
   return { downloadedBytes: zip.length, inCache, blob: needBlob || !inCache ? blob : undefined };
-}
-
-/** Il modello come indirizzo blob: (strada di riserva e test). */
-export async function loadVoskModelFile(onProgress: Progress): Promise<VoskModelFile> {
-  const data = await ensureVoskModel(onProgress, true);
-  return { url: URL.createObjectURL(data.blob!), downloadedBytes: data.downloadedBytes };
 }

@@ -3,6 +3,7 @@
  * preparazione, ascolto, riconoscimento, avvisi. Vedi docs/2026-11-10-dettatura.md.
  */
 import { onMounted, onUnmounted, ref } from 'vue';
+import { errorMessage } from '@/format';
 import { lightMode } from '@/light-mode';
 import { dictationToText } from './dictation';
 import { voiceEngine, voiceModelDownloaded, type VoiceEngine } from './engine';
@@ -20,7 +21,7 @@ function errorText(e: unknown): string {
   if (name === 'NotAllowedError' || name === 'SecurityError')
     return 'Microfono non consentito: permettilo per questo sito nelle impostazioni del browser.';
   if (name === 'NotFoundError') return 'Nessun microfono trovato.';
-  return `Dettatura non riuscita: ${e instanceof Error ? e.message : String(e)}`;
+  return `Dettatura non riuscita: ${errorMessage(e)}`;
 }
 
 /** `onText` riceve il testo finito, già trasformato (numeri, simboli, maiuscole). */

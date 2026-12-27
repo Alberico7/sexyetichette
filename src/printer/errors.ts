@@ -1,3 +1,4 @@
+import { describeError, errorMessage } from '@/format';
 import type { UsbPrintCounts } from './types';
 /**
  * Traduzione in italiano degli errori del browser, della libreria e della stampante.
@@ -173,17 +174,12 @@ const CANNOT_PRINT = /^Cannot print on \S+: .* \((\w+)\)$/;
 const UNSUPPORTED_DEVICE = /Unsupported USB device|not in the LabelWriter registry/i;
 const CLAIM_FAILED = /could not open any USB interfaces|Unable to claim interface|claimInterface/i;
 
-function describe(err: unknown): string {
-  if (err instanceof Error) return `${err.name}: ${err.message}`;
-  return String(err);
-}
-
 /** Converte qualunque eccezione in un errore dell'app. */
 export function toAppError(err: unknown): AppError {
   if (isAppError(err)) return err;
-  const detail = describe(err);
+  const detail = describeError(err);
   const name = err instanceof Error || err instanceof DOMException ? err.name : '';
-  const message = err instanceof Error || err instanceof DOMException ? err.message : String(err);
+  const message = errorMessage(err);
 
   switch (name) {
     case 'NotFoundError':

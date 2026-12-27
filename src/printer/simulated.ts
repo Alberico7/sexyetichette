@@ -12,6 +12,7 @@ import { parseSkuInfo } from '@thermal-label/labelwriter-core';
 import { diagLog } from '@/diagnostics/log';
 import { validateJob } from '@/diagnostics/job-check';
 import { classifyMediaRead, readWithRetry } from '@/diagnostics/media-read';
+import { errorMessage } from '@/format';
 import { AppErrorException, appError, fromStatusError, toAppError, type AppError } from './errors';
 import { findMediaBySku } from './media';
 import { buildSkuBytes } from './sim-sku';
@@ -338,7 +339,7 @@ export class SimulatedPrinterPort implements PrinterPort {
           const bytes = this.statusBytes();
           return { ok: true, ms, value: { status, printStatus: bytes[0]! }, bytes };
         } catch (err) {
-          return { ok: false, ms, error: err instanceof Error ? err.message : String(err) };
+          return { ok: false, ms, error: errorMessage(err) };
         }
       },
       media: () => this.mediaOnce(),

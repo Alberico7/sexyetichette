@@ -16,9 +16,7 @@ const emit = defineEmits<{ print: []; copies: [] }>();
 
 const printer = usePrinterStore();
 /** Stampa da più copie in corso: si può fermare. */
-const multi = computed(() =>
-  printer.state === 'printing' && printer.progress && printer.progress.total > 1 ? printer.progress : null,
-);
+const multi = computed(() => printer.multiProgress);
 </script>
 
 <template>

@@ -2,10 +2,11 @@
 /** Prova completa della LabelWriter 550 collegata: solo comandi di lettura. */
 import { computed, ref, shallowRef } from 'vue';
 import { APP_BUILD } from '@/app-info';
+import { usePrintWarnings } from '@/composables/quick-print';
 import { diagLog } from '@/diagnostics/log';
 import { runPrinterCheck, type CheckStep } from '@/diagnostics/printer-check';
+import { errorMessage } from '@/format';
 import { LW550_HEAD } from '@/printer/media';
-import { resolveFontSize } from '@/render/scene';
 import { useDiagnosticsStore } from '@/stores/diagnostics';
 import { useDocumentStore } from '@/stores/document';
 import { usePreviewStore } from '@/stores/preview';
@@ -16,6 +17,7 @@ const printer = usePrinterStore();
 const store = useDocumentStore();
 const preview = usePreviewStore();
 const diagnostics = useDiagnosticsStore();
+const { overflow } = usePrintWarnings();
 
 const running = ref(false);
 const progress = shallowRef<readonly CheckStep[]>([]);
@@ -47,14 +49,14 @@ async function start(): Promise<void> {
         head: LW550_HEAD,
         settings: { density: printer.density, copies: printer.copies },
         prepare: async () => await preview.ensure(),
-        overflow: store.doc.elements.some((el) => el.type === 'text' && el.autoFit && resolveFontSize(el).overflow),
+        overflow: overflow.value,
       },
       (s) => (progress.value = [...s]),
     );
     diagnostics.printerReport = result;
     diagLog.add('app', `Prova LabelWriter 550 conclusa: ${result.summary}`);
   } catch (err) {
-    diagLog.add('error', 'Prova LabelWriter 550 interrotta', err instanceof Error ? err.message : String(err));
+    diagLog.add('error', 'Prova LabelWriter 550 interrotta', errorMessage(err));
   } finally {
     running.value = false;
   }

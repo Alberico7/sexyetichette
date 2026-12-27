@@ -8,6 +8,7 @@
  * - Altrimenti, o se l'indirizzo fisso non va → riserva con un indirizzo blob:, poi si
  *   toglie la copia blob dall'archivio.
  */
+import { errorMessage } from '@/format';
 import { startActiveTimeout } from './active-timeout';
 import type { VoiceProgress } from './engine';
 import { voskFolder, type PruneResult } from './vosk-archive';
@@ -89,7 +90,6 @@ export interface ModelSourceDeps<M> {
 }
 
 const PREPARING = 'Preparazione del riconoscimento…';
-const why = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export async function openVoskModelSource<M>(
   deps: ModelSourceDeps<M>,
@@ -107,7 +107,7 @@ export async function openVoskModelSource<M>(
       deps.log('Dettatura: modello dalla copia già estratta');
       return { model, path: 'estratto' };
     } catch (e) {
-      deps.log(`Dettatura: copia estratta non utilizzabile (${why(e)}), strada di riserva`);
+      deps.log(`Dettatura: copia estratta non utilizzabile (${errorMessage(e)}), strada di riserva`);
     }
   } else if (deps.serviceWorkerControls()) {
     const cached = await deps.ensureInCache(onProgress);
@@ -118,7 +118,7 @@ export async function openVoskModelSource<M>(
         deps.log('Dettatura: modello dalla cache, tramite il service worker');
         return { model, path: 'cache' };
       } catch (e) {
-        deps.log(`Dettatura: indirizzo fisso non riuscito (${why(e)}), strada di riserva`);
+        deps.log(`Dettatura: indirizzo fisso non riuscito (${errorMessage(e)}), strada di riserva`);
       }
     } else spare = cached.blob;
   }

@@ -6,6 +6,7 @@
 import { computed, onMounted, ref } from 'vue';
 import ShareActions from '@/components/ShareActions.vue';
 import { diagLog } from '@/diagnostics/log';
+import { errorMessage } from '@/format';
 import {
   checkBrowser,
   endpointText,
@@ -65,7 +66,7 @@ async function forget(): Promise<void> {
       note.value = 'Questo browser non permette di revocare l’autorizzazione da qui: usa le impostazioni del sito.';
     }
   } catch (err) {
-    note.value = `Revoca non riuscita: ${err instanceof Error ? err.message : String(err)}`;
+    note.value = `Revoca non riuscita: ${errorMessage(err)}`;
   }
 }
 

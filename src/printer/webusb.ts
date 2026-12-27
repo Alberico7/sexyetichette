@@ -5,7 +5,8 @@
 import { fromUSBDeviceAll, requestPrinters, type WebLabelWriterPrinter } from '@thermal-label/labelwriter-web';
 import { compose550Job, parseStatus, renderImage, type PrinterStatus } from '@thermal-label/labelwriter-core';
 import { AppErrorException, appError, checkEnvironment, fromStatusError, toAppError, type AppError } from './errors';
-import { diagLog, describeError } from '@/diagnostics/log';
+import { describeError, errorMessage, hexCode } from '@/format';
+import { diagLog } from '@/diagnostics/log';
 import { classifyMediaRead, readWithRetry } from '@/diagnostics/media-read';
 import { remainingLabels } from '@/diagnostics/print-history';
 import { CopiesError, MULTI_COPY_MODE, write550CopiesDymoOrder, type Transport550 } from './copies';
@@ -39,7 +40,7 @@ function elapsed(start: number): number {
 }
 
 function usbName(d: USBDevice): string {
-  return `${d.productName ?? '?'} (0x${d.vendorId.toString(16)}:0x${d.productId.toString(16)})`;
+  return `${d.productName ?? '?'} (${hexCode(d.vendorId, 0)}:${hexCode(d.productId, 0)})`;
 }
 
 export function toAppStatus(status: PrinterStatus): AppPrinterStatus {
@@ -478,7 +479,7 @@ async function printOneByOne(
     try {
       await printer.print(...libraryPrintArgs({ ...job, copies: 1 }));
     } catch (err) {
-      throw new CopiesError(err instanceof Error ? err.message : String(err), i, total, err);
+      throw new CopiesError(errorMessage(err), i, total, err);
     }
     onSent(i + 1);
     control.onProgress?.(i + 1, total);

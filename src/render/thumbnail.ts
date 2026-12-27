@@ -4,7 +4,7 @@
  */
 import type { LabelBitmap } from '@mbtech-nl/bitmap';
 import type { LabelGeometry } from '@/model/geometry';
-import { forEachBlack } from '@/printer/raster';
+import { readingImage } from './preview';
 
 export const THUMBNAIL_MAX_SIDE = 240;
 
@@ -24,25 +24,15 @@ export function thumbnailDataUrl(
   geometry: LabelGeometry,
   maxSide = THUMBNAIL_MAX_SIDE,
 ): string {
-  const rotated = geometry.wireRotation === 90;
-  const rw = rotated ? wireBitmap.heightPx : wireBitmap.widthPx;
-  const rh = rotated ? wireBitmap.widthPx : wireBitmap.heightPx;
+  const img = readingImage(wireBitmap, geometry.wireRotation);
   const full = document.createElement('canvas');
-  full.width = rw;
-  full.height = rh;
+  full.width = img.width;
+  full.height = img.height;
   const fctx = full.getContext('2d');
   if (!fctx) return '';
-  const img = fctx.createImageData(rw, rh);
-  const px = new Uint32Array(img.data.buffer);
-  px.fill(0xffffffff);
-  // Stessa trasformazione dell'anteprima (vedi paintPreview).
-  forEachBlack(wireBitmap, (x, y) => {
-    if (rotated) px[(rh - 1 - x) * rw + y] = 0xff000000;
-    else px[y * rw + x] = 0xff000000;
-  });
   fctx.putImageData(img, 0, 0);
 
-  const size = thumbnailSize(rw, rh, maxSide);
+  const size = thumbnailSize(img.width, img.height, maxSide);
   const small = document.createElement('canvas');
   small.width = size.width;
   small.height = size.height;

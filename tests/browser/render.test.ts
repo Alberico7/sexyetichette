@@ -146,7 +146,7 @@ describe('flusso completo con la stampante simulata', () => {
     await port.connect();
     const doc = addressDoc();
     doc.elements.push(text({ x: 10, y: 3, width: 70, height: 22, text: 'Ciao!' }));
-    const job = await runPrint(port, doc, { copies: 2, density: 'normal' });
+    const job = await runPrint(port, doc, { copies: 2, density: 'normal' }, (d) => prepareLabel(d, LW550_HEAD));
     expect(port.jobs).toHaveLength(1);
     expect([job.image.width, job.image.height]).toEqual([331, 980]);
     const prepared = await prepareLabel(doc, LW550_HEAD);
