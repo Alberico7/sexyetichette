@@ -6,6 +6,7 @@
  * Vedi docs/2026-11-06-riordino-app-vue.md.
  */
 import { computed, defineAsyncComponent, ref, watch } from 'vue';
+import AppToast from '@/components/AppToast.vue';
 import ActionBar from '@/components/ActionBar.vue';
 import BottomSheet from '@/components/BottomSheet.vue';
 import CopiesPicker from '@/components/CopiesPicker.vue';
@@ -59,7 +60,9 @@ const envError = checkEnvironment();
 
 /** Elemento con il pannello in basso: testo o codice a barre (docs/2026-11-24-codici-a-barre.md). */
 const selectedText = computed(() => store.selected);
-const textOpen = computed(() => sheet.value === 'text' && !!selectedText.value);
+/** L'elemento mostrato nel pannello, quando è aperto. */
+const openElement = computed(() => (sheet.value === 'text' ? selectedText.value : null));
+const textOpen = computed(() => !!openElement.value);
 
 function addText(): void {
   if (textOpen.value) store.removeIfEmpty(store.selectedId);
@@ -168,7 +171,7 @@ function reprintRecent(doc: LabelDocument): void {
 </script>
 
 <template>
-  <div class="app" :class="{ editing: textOpen && selectedText }">
+  <div class="app" :class="{ editing: textOpen }">
     <PrinterBar @diagnostics="sheet = 'diagnostics'" />
 
     <div v-if="envError" class="env-error" role="alert">
@@ -195,7 +198,7 @@ function reprintRecent(doc: LabelDocument): void {
     <component :is="DevPanel" v-if="DevPanel" />
 
     <!-- In verticale «stage» non esiste per il layout (display: contents); in orizzontale affianca etichetta e testo. -->
-    <div class="stage" :class="{ 'text-open': textOpen && selectedText }">
+    <div class="stage" :class="{ 'text-open': textOpen }">
       <main class="workspace">
         <button v-if="!textOpen" type="button" class="media-chip" data-testid="media-chip" @click="sheet = 'media'">
           <span class="media-name">{{ store.doc.media.name }}</span>
@@ -207,8 +210,8 @@ function reprintRecent(doc: LabelDocument): void {
 
       <Transition name="dock" :css="motionOn" :duration="PANEL_MS" @before-leave="blurInside">
         <TextDock
-          v-if="textOpen && selectedText"
-          :element="selectedText"
+          v-if="openElement"
+          :element="openElement"
           :autofocus="focusText"
           :printing="quick.printing.value"
           @remove="removeSelected"
@@ -219,7 +222,7 @@ function reprintRecent(doc: LabelDocument): void {
       </Transition>
 
       <ActionBar
-        v-if="!(textOpen && selectedText)"
+        v-if="!textOpen"
         :selected="!!store.selectedId"
         :can-edit="!!selectedText"
         :printing="quick.printing.value"
@@ -234,14 +237,7 @@ function reprintRecent(doc: LabelDocument): void {
       />
     </div>
 
-    <Transition name="toast" :css="motionOn" :duration="200">
-      <div v-if="toast.text.value" class="toast" role="status" data-testid="toast">
-        <span>{{ toast.text.value }}</span>
-        <button v-if="toast.action.value" type="button" data-testid="toast-action" @click="toast.runAction()">
-          {{ toast.action.value.label }}
-        </button>
-      </div>
-    </Transition>
+    <AppToast :text="toast.text.value" :action-label="toast.action.value?.label" @action="toast.runAction()" />
 
     <BottomSheet :open="sheet === 'media'" title="Formato etichetta" @close="sheet = 'none'">
       <MediaPicker @diagnostics="sheet = 'diagnostics'" />
@@ -345,23 +341,6 @@ function reprintRecent(doc: LabelDocument): void {
   margin: 4px 0 0;
 }
 
-.toast {
-  position: fixed;
-  left: 50%;
-  bottom: calc(86px + var(--safe-bottom));
-  transform: translateX(-50%);
-  z-index: 60;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 0 18px;
-  border-radius: 999px;
-  background: var(--text);
-  color: var(--bg);
-  max-width: calc(100% - 32px);
-}
-
 /* Il pannello del testo sale di poco e sfuma: la casella attiva resta sempre dentro lo schermo. */
 .app .dock-enter-active {
   transition:
@@ -386,32 +365,6 @@ function reprintRecent(doc: LabelDocument): void {
 
 .app .dock-leave-to {
   transform: translateY(100%);
-}
-
-.toast-enter-active,
-.toast-leave-active {
-  transition:
-    transform 200ms var(--ease),
-    opacity 200ms;
-}
-
-.toast-enter-from,
-.toast-leave-to {
-  opacity: 0;
-  transform: translate(-50%, 12px);
-}
-
-.toast-leave-active {
-  pointer-events: none;
-}
-
-.toast button {
-  margin-right: -18px;
-  border-radius: 999px;
-  background: transparent;
-  font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 
 .stage {

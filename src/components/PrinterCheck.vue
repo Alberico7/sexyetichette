@@ -3,6 +3,7 @@
 import { computed, ref, shallowRef } from 'vue';
 import { APP_BUILD } from '@/app-info';
 import { usePrintWarnings } from '@/composables/quick-print';
+import StepList from '@/components/StepList.vue';
 import { diagLog } from '@/diagnostics/log';
 import { runPrinterCheck, type CheckStep } from '@/diagnostics/printer-check';
 import { errorMessage } from '@/format';
@@ -24,8 +25,6 @@ const progress = shallowRef<readonly CheckStep[]>([]);
 const report = computed(() => diagnostics.printerReport);
 const steps = computed(() => (running.value ? progress.value : (report.value?.steps ?? [])));
 const connected = computed(() => printer.state === 'connected');
-
-const ICONS = { ok: '✓', warn: '!', fail: '✗', info: 'i', skip: '–' } as const;
 
 async function start(): Promise<void> {
   const probe = printer.port?.probe();
@@ -99,26 +98,7 @@ async function start(): Promise<void> {
     Vai alla stampa di prova →
   </button>
 
-  <ol v-if="steps.length" class="steps" data-testid="check-steps">
-    <li v-for="s in steps" :key="s.id" :class="s.state">
-      <span class="icon" aria-hidden="true">{{ ICONS[s.state] }}</span>
-      <div class="body">
-        <strong>{{ s.title }}</strong>
-        <span
-          >{{ s.message }}<small v-if="s.ms !== undefined"> · {{ s.ms }} ms</small></span
-        >
-        <details v-if="s.details.length">
-          <summary>Dettagli</summary>
-          <dl>
-            <template v-for="(d, i) in s.details" :key="i">
-              <dt>{{ d.label }}</dt>
-              <dd>{{ d.value }}</dd>
-            </template>
-          </dl>
-        </details>
-      </div>
-    </li>
-  </ol>
+  <StepList v-if="steps.length" :steps="steps" data-testid="check-steps" />
 
   <div class="actions">
     <button type="button" class="primary" data-testid="check-start" :disabled="!connected || running" @click="start">
@@ -163,75 +143,6 @@ async function start(): Promise<void> {
 
 .summary li.grave {
   font-weight: 600;
-}
-
-.steps {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 8px;
-}
-
-.steps li {
-  display: grid;
-  grid-template-columns: 28px 1fr;
-  gap: 8px;
-  padding: 10px 12px;
-  border-radius: var(--radius);
-  background: var(--surface);
-}
-
-.icon {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  font-weight: 700;
-  background: var(--surface-2);
-}
-
-.ok .icon {
-  background: var(--ok);
-  color: var(--surface);
-}
-
-.warn .icon {
-  background: var(--warn);
-  color: var(--surface);
-}
-
-.fail .icon {
-  background: var(--danger);
-  color: var(--surface);
-}
-
-.body {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-
-.body small {
-  color: var(--muted);
-}
-
-dl {
-  margin: 4px 0 0;
-  display: grid;
-  gap: 2px;
-  font-size: 0.82rem;
-}
-
-dt {
-  color: var(--muted);
-}
-
-dd {
-  margin: 0 0 4px;
-  overflow-wrap: anywhere;
-  font-family: ui-monospace, monospace;
 }
 
 .actions {

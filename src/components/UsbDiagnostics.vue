@@ -5,6 +5,7 @@
  */
 import { computed, onMounted, ref } from 'vue';
 import ShareActions from '@/components/ShareActions.vue';
+import StepList from '@/components/StepList.vue';
 import { diagLog } from '@/diagnostics/log';
 import { errorMessage } from '@/format';
 import {
@@ -32,8 +33,6 @@ const note = ref<string | null>(null);
 onMounted(async () => {
   preSteps.value = await checkBrowser(env);
 });
-
-const ICONS = { ok: '✓', fail: '✗', skip: '–', info: 'i' } as const;
 
 async function start(): Promise<void> {
   running.value = true;
@@ -90,19 +89,7 @@ const steps = () => report.value?.steps ?? preSteps.value;
     {{ report.summary }}
   </p>
 
-  <ol class="steps" data-testid="diag-steps">
-    <li v-for="s in steps()" :key="s.id" :class="s.state">
-      <span class="icon" aria-hidden="true">{{ ICONS[s.state] }}</span>
-      <div class="body">
-        <strong>{{ s.title }}</strong>
-        <span>{{ s.message }}</span>
-        <details v-if="s.detail">
-          <summary>Dettagli</summary>
-          <code>{{ s.detail }}</code>
-        </details>
-      </div>
-    </li>
-  </ol>
+  <StepList :steps="steps()" data-testid="diag-steps" />
 
   <section v-if="report?.device" class="device" data-testid="diag-device">
     <h3>Dispositivo</h3>
@@ -146,57 +133,6 @@ const steps = () => report.value?.steps ?? preSteps.value;
 .intro {
   margin: 0;
   font-size: 0.95rem;
-}
-
-.steps {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 8px;
-}
-
-.steps li {
-  display: grid;
-  grid-template-columns: 28px 1fr;
-  gap: 8px;
-  padding: 10px 12px;
-  border-radius: var(--radius);
-  background: var(--surface);
-}
-
-.icon {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  font-weight: 700;
-  background: var(--surface-2);
-}
-
-.ok .icon {
-  background: var(--ok);
-  color: var(--surface);
-}
-
-.fail .icon {
-  background: var(--danger);
-  color: var(--surface);
-}
-
-.body {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-
-code {
-  display: block;
-  white-space: pre-wrap;
-  word-break: break-word;
-  font-size: 0.8rem;
-  color: var(--muted);
 }
 
 .device {
