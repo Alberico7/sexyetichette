@@ -63,7 +63,9 @@ export default defineConfig({
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
-  server: { host: true },
+  // Solo questo computer: WebUSB non funziona dalla rete locale, e il telefono usa «adb reverse»,
+  // che arriva su 127.0.0.1 (docs/2026-12-27-manutenibilita.md).
+  server: { host: '127.0.0.1' },
   build: { target: 'es2022', sourcemap: true },
   test: {
     projects: [
