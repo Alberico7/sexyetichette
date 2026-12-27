@@ -5,7 +5,7 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['dist/', 'test-results/', 'playwright-report/', '.vitest/', 'public/', 'scripts/'] },
+  { ignores: ['dist/', 'test-results/', 'playwright-report/', '.vitest/', 'public/'] },
   js.configs.recommended,
   ...tseslint.configs.recommendedTypeChecked,
   ...pluginVue.configs['flat/recommended'],
@@ -37,6 +37,24 @@ export default tseslint.config(
       'vue/html-self-closing': 'off',
       'vue/html-indent': 'off',
       'vue/html-closing-bracket-newline': 'off',
+    },
+  },
+  {
+    // La logica non dipende dall'interfaccia: così si prova da sola e si può riusare.
+    // Vedi docs/2026-12-27-manutenibilita.md.
+    files: ['model', 'render', 'printer', 'diagnostics', 'storage', 'voice'].map((dir) => `src/${dir}/**/*.ts`),
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['**/stores/**', '**/components/**'],
+              message: 'Questa cartella non può dipendere da stores o components: passa il valore da chi chiama.',
+            },
+          ],
+        },
+      ],
     },
   },
   {

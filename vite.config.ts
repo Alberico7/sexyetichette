@@ -4,7 +4,7 @@ import { fileURLToPath, URL } from 'node:url';
 import { defineConfig } from 'vitest/config';
 import vue from '@vitejs/plugin-vue';
 import { VitePWA } from 'vite-plugin-pwa';
-import { VOICE_CACHE_NAME, VOICE_MODEL_FILE } from './src/voice/model-cache';
+import { VOICE_CACHE_NAME, VOICE_MODEL_FILE } from './src/voice/model-cache.ts';
 import { playwright } from '@vitest/browser-playwright';
 
 function gitCommit(): string {
